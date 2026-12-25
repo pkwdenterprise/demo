@@ -1,7 +1,7 @@
 [project]
 name = "workday-portfolio"
 version = "0.1.0"
-description = "A privacy-first consulting toolkit for Workday data, and eight AI prototypes built on it"
+description = "A privacy-first consulting toolkit for Workday data, and eight prototypes built on it"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.115",

@@ -1,4 +1,4 @@
-"""Each test maps to an acceptance criterion in reqs-docs."""
+"""Each test maps to an acceptance criterion."""
 import json
 import sqlite3
 

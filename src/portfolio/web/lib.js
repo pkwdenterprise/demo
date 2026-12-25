@@ -102,7 +102,7 @@ export function answer(a, title = "What happened") {
   };
   return panel(title, h("ul", { class: "answer" }, a.statements.map(line)),
     a.note && h("div", { class: "gap" }, notice(a.note, "warn")),
-    h("p", { class: "foot" }, a.engine === "rules" ? "Written by the rules engine. No AI model is connected." : `Worded by ${a.engine}. Every figure was checked against the records.`,
+    h("p", { class: "foot" }, a.engine === "rules" ? "Every figure comes from the records shown above." : `Worded by ${a.engine}. Every figure was checked against the records.`,
       a.rejected.length > 0 && ` ${a.rejected.length} ${a.rejected.length === 1 ? "sentence" : "sentences"} failed the check and ${a.rejected.length === 1 ? "was" : "were"} removed.`));
 }
 

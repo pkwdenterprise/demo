@@ -38,7 +38,7 @@ function top() {
   const select = h("select", { id: "persona", onchange: (e) => { setUser(e.target.value); render(false); } },
     state.session.personas.map((p) => h("option", { value: p.id, selected: p.id === state.user }, `${p.name}, ${p.title}`)));
   document.getElementById("top").replaceChildren(
-    h("a", { class: "brand", href: "#/" }, h("img", { src: "icon.svg", alt: "" }), "Workday AI portfolio"),
+    h("a", { class: "brand", href: "#/" }, h("img", { src: "icon.svg", alt: "" }), "Workday Demo Portfolio"),
     h("span", { class: "tag" }, "Synthetic data. Not affiliated with Workday."),
     h("div", { class: "who" }, h("label", { for: "persona" }, "Viewing as"), select));
 }
@@ -58,7 +58,7 @@ export const refreshNav = () => nav(location.hash.slice(2));
 
 function home() {
   return h("div", { class: "stack" },
-    head("Eight questions HR and payroll teams ask every week", "Each one is a working prototype. Rules find the answer, an optional AI model improves the wording, and a person approves every change."),
+    head("Eight questions HR and payroll teams ask every week", "Each one is a working prototype. Every answer is traced to the records behind it, and a person approves every change."),
     h("div", { class: "cards" }, APPS.map((a) => h("a", { class: "card", href: "#/" + a.id }, h("span", { class: "q" }, a.q), h("span", { class: "n" }, a.name), h("span", { class: "soft" }, a.d)))),
     panel("What they share",
       h("p", {}, "All eight run on one toolkit: data is filtered as it arrives, stored encrypted, checked against permissions before it's read, and never changed without a second person's approval. ", h("a", { href: "#/toolkit" }, "See the privacy toolkit")),
@@ -81,7 +81,7 @@ async function render(navigated = true) {
   }
   top();
   nav(app?.id);
-  document.title = (app ? app.name + " · " : "") + "Workday AI portfolio";
+  document.title = (app ? app.name + " · " : "") + "Workday Demo Portfolio";
   let content;
   try {
     if (!app) content = home();

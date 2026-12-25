@@ -1,4 +1,4 @@
-# Workday AI portfolio
+# Workday Demo Portfolio
 
 Eight working prototypes that answer questions HR, payroll and HRIS teams ask every week, built on one privacy-first consulting toolkit.
 
@@ -31,7 +31,7 @@ Or with [uv](https://docs.astral.sh/uv/):
 uv run python -m portfolio
 ```
 
-Then open http://127.0.0.1:8080. The [demo script](docs/demo-script.md) is a ten-minute walkthrough.
+Then open http://127.0.0.1:8080. The [demo script](docs/demo-script.md) is a ten-minute walkthrough. To read about it without running it, see the [13-page PDF](docs/workday-demo-portfolio.pdf).
 
 ## How it works
 
@@ -42,23 +42,13 @@ Browser → API → permission check → domain rules → evidence check → ans
                                                            ← vendor files (CSV)
 ```
 
-**Rules find the answer. A model may only reword it.** Domain code works out each result and drafts it as sentences tied to record IDs. If a model is connected, it can reorder and rephrase that draft. Its sentences are then checked: each must cite a record that exists, and every figure must appear in the records it cites. Sentences that fail are dropped. If the model hides an unresolved item or goes down, the rules-based answer is shown.
+**Every answer is tied to records.** Domain rules work out each result and write it as sentences that cite record IDs. A check then confirms that each cited record exists and that every figure appears in it.
 
-**A model never writes SQL and never sees a name.** In the Report Builder it can only fill in a small query plan, which is validated before it becomes SQL. In explanations, names and worker IDs are replaced with tokens before the text leaves the process.
+**Questions never become raw SQL.** In the Report Builder, a question fills in a small query plan. The plan is checked against the approved fields and the person's permissions before it becomes SQL.
 
 **Nothing changes without a second person.** Corrections, reminders, replays and access changes go to an approval queue. Nobody can approve their own request, and each decision goes into a tamper-evident audit trail.
 
 **Unknown stays unknown.** Amounts that can't be explained are reported as unresolved. The Payroll Detective doesn't guess at tax.
-
-## Connect a model (optional)
-
-Everything works without one. Any OpenAI-compatible endpoint will do, such as Ollama or a LiteLLM proxy:
-
-```bash
-WDKIT_LLM_BASE_URL=http://localhost:11434/v1 WDKIT_LLM_MODEL=your-model uv run python -m portfolio
-```
-
-The model path is tested with stand-in replies, including bad ones. It hasn't been evaluated against a particular model.
 
 ## Tests
 
@@ -70,7 +60,7 @@ uv run wdkit contracts-fetch
 uv run pytest
 ```
 
-The first command downloads Workday's public contract so the mock's messages can be validated against it. Without it, those tests are skipped. The rest cover every acceptance criterion in [reqs-docs](reqs-docs), who is refused what, and the toolkit itself.
+The first command downloads Workday's public contract so the mock's messages can be validated against it. Without it, those tests are skipped. The rest cover every acceptance criterion, who is refused what, and the toolkit itself.
 
 ## Where things are
 
@@ -86,4 +76,4 @@ The first command downloads Workday's public contract so the mock's messages can
 
 - The persona menu is a demo, not a login. Don't expose this app with real data.
 - Moving to a real tenant means changing the connection settings and building tenant reports. Permissions, behavior and performance would all need a pilot.
-- The evidence check catches invented figures and sources. It can't catch every misleading choice of words, so a person still reviews.
+- The evidence check catches unsupported figures and sources. It can't judge every choice of words, so a person still reviews.

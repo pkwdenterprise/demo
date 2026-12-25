@@ -40,13 +40,13 @@ export async function view() {
       h("p", { class: "gap" }, x.k >= x.threshold ? badge("Low risk", "good") : badge("Too identifying to share", "bad")));
   };
   await measure();
-  return h("div", { class: "stack" }, head("Privacy toolkit", "The part a client keeps. It decides what enters, what is stored, who can read it and what an AI model is allowed to see."),
+  return h("div", { class: "stack" }, head("Privacy toolkit", "The part a client keeps. It decides what enters, what is stored, who can read it and what may leave."),
     panel("What crosses the boundary", table([{ label: "Data", get: (b) => b.dataset.replaceAll("_", " ") }, { label: "Source", get: (b) => b.source }, { label: "Rows", num: true, get: (b) => b.rows.toLocaleString() },
       { label: "Altered", get: (b) => Object.entries(b.transformed).map(([k, v]) => `${k.replaceAll("_", " ")} (${v.replace("redact_text", "secrets removed").replace("mask", "last 4 only")})`).join(", ") || "none" },
       { label: "Dropped", get: (b) => Object.keys(b.dropped).map((k) => k.replaceAll("_", " ")).join(", ") || "none" }], r.boundary),
       h("p", { class: "foot" }, "The policy is a list of allowed fields. A field nobody listed is dropped. What's left is stored in an encrypted file.")),
     h("div", { class: "cols" },
-      panel("What an AI model would see", h("p", { class: "small soft" }, "In the toolkit"), h("pre", { class: "wrap" }, r.outbound.before), h("p", { class: "small soft gap" }, "Sent to the model"), h("pre", { class: "wrap" }, r.outbound.after)),
+      panel("What an outside service would see", h("p", { class: "small soft" }, "In the toolkit"), h("pre", { class: "wrap" }, r.outbound.before), h("p", { class: "small soft gap" }, "Sent outside"), h("pre", { class: "wrap" }, r.outbound.after)),
       panel("Could someone be picked out?", h("p", {}, "Even without names, a few ordinary facts can point to one person. Choose what a dataset would include."),
         h("div", { class: "row gap" }, r.risk_fields.map((f) => h("label", { class: "badge" }, h("input", { type: "checkbox", checked: chosen.has(f), onchange: act(async (e) => { e.target.checked ? chosen.add(f) : chosen.delete(f); await measure(); }) }), " " + names[f]))), out)),
     panel("Start over", h("p", {}, "Clears every request and reloads the sample data. The audit trail is kept."), h("button", { class: "gap", onclick: act(async () => { await api("/reset", {}); toast("The demo is back to its starting state."); again(); }) }, "Reset the demo")));

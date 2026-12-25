@@ -26,13 +26,13 @@ Start on the home page. If someone has used the demo already, open **Privacy too
 - Nobody can approve their own request. Open **Audit trail** as Riley Novak to see it all recorded.
 
 **6. Privacy toolkit (2 min).**
-- Show what was dropped on the way in, and what a model would see.
+- Show what was dropped on the way in, and what an outside service would see.
 - Tick and untick fields to show how quickly "anonymous" data points to one person.
 
 ## Questions to expect
 
 **Is this connected to Workday?** No. The worker messages are valid against Workday's published v47.1 contract, but no live tenant was used.
 
-**Where is the AI?** It's optional and kept on a short leash. Rules do the math, a model can improve the wording or read a question, and its output is checked before anyone sees it.
+**How are the answers worked out?** Rules do the math and write each sentence from the records it cites. A check confirms that every figure appears in those records.
 
 **What would production take?** Single sign-on, tenant reports, a security review and a pilot with the client's data.

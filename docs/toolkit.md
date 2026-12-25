@@ -8,7 +8,7 @@
 | Limit what comes in | `privacy.py` | A list of allowed fields per dataset. Anything not listed is dropped |
 | Store it safely | `store.py` | One SQLCipher file, encrypted with AES-256 |
 | Control who reads it | `authz.py` | Deny by default, with scope by role and reporting line |
-| Hide people from a model | `privacy.py` | Names and IDs become tokens, and secrets are removed |
+| Hide people from outside services | `privacy.py` | Names and IDs become tokens, and secrets are removed |
 | Check a dataset before sharing | `privacy.py` | k-anonymity: how small the smallest identifiable group is |
 | Keep answers honest | `explain.py` | Citations and figures are checked against the evidence |
 | Control changes | `approvals.py`, `audit.py` | Second-person approval and a hash-linked audit trail |
@@ -33,7 +33,7 @@ The starting point was a list of open-source components. Fewer pieces means less
 | ARX | Replaced by a k-anonymity check. Use ARX when a dataset has to be formally anonymized |
 | Open Policy Agent | Replaced by a short YAML policy. Use it if the client already runs it |
 | DuckDB | Not used. In the version tested, writing an encrypted file needed an extension downloaded at run time. SQLCipher doesn't |
-| LiteLLM and Ollama | Both work through the OpenAI-compatible endpoint setting |
+| LiteLLM and Ollama | Optional and off by default. A language model can be connected for wording and reading questions, through any OpenAI-compatible endpoint: set `WDKIT_LLM_BASE_URL` and `WDKIT_LLM_MODEL`. Names and IDs in explanations are replaced first, and the output has to pass the evidence check. Tested with stand-in replies only |
 
 ## For a new client
 
