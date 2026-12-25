@@ -1,0 +1,23 @@
+services:
+  mock-workday:
+    build: .
+    command: uvicorn mock_workday.server:app --host 0.0.0.0 --port 8081
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8081/health')"]
+      interval: 3s
+      retries: 20
+  portfolio:
+    build: .
+    # Local only. The persona menu is a demo, not a login.
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      WORKDAY_BASE_URL: http://mock-workday:8081
+      WDKIT_DB_KEY: ${WDKIT_DB_KEY:-}
+      WDKIT_LLM_BASE_URL: ${WDKIT_LLM_BASE_URL:-}
+      WDKIT_LLM_MODEL: ${WDKIT_LLM_MODEL:-}
+      WDKIT_LLM_API_KEY: ${WDKIT_LLM_API_KEY:-}
+    depends_on:
+      mock-workday: {condition: service_healthy}
+    volumes: ["data:/app/data"]
+volumes:
+  data:

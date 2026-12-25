@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SIMULATED: an invented customer-to-vendor file format. Not a Workday contract. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:larkfield:worker-export"
+           targetNamespace="urn:larkfield:worker-export" elementFormDefault="qualified" version="1.0">
+  <xs:element name="WorkerExport">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Worker" type="WorkerType" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="run" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:complexType name="WorkerType">
+    <xs:sequence>
+      <xs:element name="EmployeeID" type="EmployeeIDType"/>
+      <xs:element name="HireDate" type="xs:date"/>
+      <xs:element name="CostCenter" type="xs:string"/>
+      <xs:element name="PayGroup" type="xs:string" minOccurs="0"/>
+      <xs:element name="WorkerType" type="WorkerKind"/>
+      <xs:element name="AnnualSalary" type="xs:decimal"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:simpleType name="EmployeeIDType">
+    <xs:restriction base="xs:string"><xs:pattern value="\d{5}"/></xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="WorkerKind">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Regular"/>
+      <xs:enumeration value="Temporary"/>
+      <xs:enumeration value="Intern"/>
+    </xs:restriction>
+  </xs:simpleType>
+</xs:schema>

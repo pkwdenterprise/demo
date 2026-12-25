@@ -1,0 +1,75 @@
+# Approved task catalog for the navigation assistant. Paths are simulated; real menus differ per tenant.
+tasks:
+  - id: request-time-off
+    name: Request time off
+    path: [Menu, Absence, Request Absence]
+    words: [time off, leave, vacation, holiday, day off, days off, pto, sick, absence, away]
+    roles: [payroll, hr_analyst, hris, manager, employee, approver]
+    policy: {id: POL-ABS-2, title: Time off policy, text: "Submit planned time off at least 5 working days ahead. Your manager approves it. Sick leave can be entered on the day."}
+    fields:
+      - {id: leave_type, label: Type of leave, type: choice, options: [Vacation, Sick, Unpaid leave]}
+      - {id: start, label: First day away, type: date}
+      - {id: end, label: Last day away, type: date}
+    draft: "Request {leave_type} from {start} to {end}"
+    next: Your manager gets an approval task.
+  - id: change-address
+    name: Change home address
+    path: [Menu, Personal Information, Contact Information]
+    words: [address, moved, moving, move house, new home, relocate, contact information]
+    roles: [payroll, hr_analyst, hris, manager, employee, approver]
+    policy: {id: POL-PER-1, title: Personal information policy, text: "Tell HR about a new address within 30 days. A move to another state can change tax withholding, so payroll reviews it."}
+    fields:
+      - {id: effective, label: Date the new address applies, type: date}
+    draft: "Open an address change effective {effective}"
+    next: You enter the address in the secure form. This assistant never collects it.
+  - id: change-direct-deposit
+    name: Change direct deposit
+    path: [Menu, Pay, Payment Elections]
+    words: [direct deposit, bank, bank account, payment election, where my pay goes]
+    roles: [payroll, hr_analyst, hris, manager, employee, approver]
+    policy: {id: POL-PAY-3, title: Payment elections policy, text: "Changes made 3 working days before payday apply to the next payment. Never send bank details by chat or email."}
+    fields: []
+    draft: Open payment elections
+    next: You enter bank details in the secure form. This assistant never collects them.
+  - id: view-payslip
+    name: View payslips
+    path: [Menu, Pay, Payslips]
+    words: [payslip, pay slip, paystub, pay stub, paycheck, wage statement]
+    roles: [payroll, hr_analyst, hris, manager, employee, approver]
+    policy: {id: POL-PAY-1, title: Payslip policy, text: "Payslips are posted on the payment date and stay available for 7 years."}
+    fields: []
+    draft: Open payslips
+    next: Contact payroll if an amount looks wrong.
+  - id: change-benefits
+    name: Change benefits after a life event
+    path: [Menu, Benefits, Change Benefits]
+    words: [benefits, health insurance, dependent, baby, married, marriage, birth, medical plan, dental]
+    roles: [payroll, hr_analyst, hris, manager, employee, approver]
+    policy: {id: POL-BEN-4, title: Life event policy, text: "Submit a change within 31 days of the event and attach proof. After that, wait for open enrollment."}
+    fields:
+      - {id: event, label: What happened, type: choice, options: [Marriage, Birth or adoption, Loss of other coverage]}
+      - {id: event_date, label: Date it happened, type: date}
+    draft: "Start a benefits change for {event} on {event_date}"
+    next: The benefits team reviews your proof.
+  - id: change-compensation
+    name: Request a compensation change
+    path: [Menu, My Team, Compensation, Request Compensation Change]
+    words: [raise, salary increase, compensation change, pay rise, bonus, change salary, increase salary, change pay]
+    roles: [manager, approver]
+    policy: {id: POL-CMP-2, title: Compensation change policy, text: "Only a manager can request a change for someone in their own team. A compensation partner approves it."}
+    fields:
+      - {id: worker, label: Team member, type: worker}
+      - {id: effective, label: Effective date, type: date}
+    draft: "Request a compensation change for {worker} effective {effective}"
+    next: A compensation partner reviews the request.
+  - id: start-termination
+    name: Start a termination
+    path: [Menu, My Team, Job Change, Terminate Employee]
+    words: [terminate, termination, offboard, fire, resignation, resigned, leaving the company]
+    roles: [manager, approver]
+    policy: {id: POL-TRM-1, title: Offboarding policy, text: "Record notice on the day it is given. HR and IT tasks start automatically."}
+    fields:
+      - {id: worker, label: Team member, type: worker}
+      - {id: last_day, label: Last working day, type: date}
+    draft: "Start a termination for {worker}, last day {last_day}"
+    next: HR, payroll and IT each get a task.

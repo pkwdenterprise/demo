@@ -1,0 +1,44 @@
+# Allow-list applied as data enters the toolkit. Anything not listed here is dropped.
+# Actions: keep, hash (keyed, one-way), mask (last 4), redact_text, drop
+datasets:
+  worker:
+    worker_id: keep
+    name: keep
+    title: keep
+    department_id: keep
+    department: keep
+    cost_center: keep
+    pay_group: keep
+    location: keep
+    manager_id: keep
+    hire_date: keep
+    termination_date: keep
+    status: keep
+    annual_salary: keep
+  worker_event: {event_id: keep, worker_id: keep, type: keep, effective_date: keep, detail: keep}
+  pay_result:
+    result_id: keep
+    worker_id: keep
+    period: keep
+    start_date: keep
+    end_date: keep
+    payment_date: keep
+    reported_net: keep
+    lines: keep
+    national_id: drop
+    bank_account: mask
+  payroll_vendor: {EMP_NO: keep, EMP_NAME: keep, HIRE_DT: keep, STATUS: keep, PAY_GRP: keep, RATE: keep, RATE_BASIS: keep}
+  benefits_vendor: {member_id: keep, member_name: keep, plan: drop, coverage_start: keep, benefit_salary: keep, status: keep}
+  bp_definition: {process: keep, version: keep, steps: keep}
+  bp_instance: {instance_id: keep, process: keep, version: keep, worker_id: keep, subject: keep, events: keep}
+  security_config: {orgs: keep, groups: keep, policies: keep}
+  integration_run:
+    run_id: keep
+    name: keep
+    started_at: keep
+    correlation_id: keep
+    mapping_version: keep
+    http_status: keep
+    response: redact_text
+    payload: redact_text
+    logs: redact_text

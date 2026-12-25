@@ -1,0 +1,14 @@
+# The only fields and measures a report can use. Simulates a tenant's report metadata.
+measures:
+  headcount: {label: Headcount, needs: as_of, fields: [status], words: [headcount, head count, how many people, how many employees, how many workers, number of employees, number of workers, number of people]}
+  turnover: {label: Turnover rate, needs: period, fields: [termination_date], words: [turnover, attrition]}
+  terminations: {label: Terminations, needs: period, fields: [termination_date], words: [terminations, leavers, people who left, departures]}
+  hires: {label: New hires, needs: period, fields: [hire_date], words: [new hires, hires, joiners, people who joined]}
+  average_salary: {label: Average salary, needs: as_of, fields: [annual_salary], words: [average salary, average pay, mean salary, avg salary, salary, salaries, compensation]}
+dimensions:
+  department: {label: Department, field: department, words: [department, departments, team]}
+  location: {label: Location, field: location, words: [location, locations, office, site]}
+  tenure: {label: Tenure, field: tenure, words: [tenure, length of service, years of service]}
+  title: {label: Job title, field: title, words: [job title, title, role]}
+blocked_words: [ssn, social security, national id, bank account, date of birth, birthday, age, gender, race, ethnicity, health, medical, home address, religion, disability]
+small_group_minimum: 5

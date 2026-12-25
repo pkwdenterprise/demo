@@ -1,0 +1,9 @@
+# Tenant-specific translation tables. Edit these per customer; no code changes needed.
+reconciliation:
+  salary_tolerance: "1.00"      # annual dollars; absorbs per-period rounding
+  periods_per_year: {ANNUAL: 1, BIWEEKLY: 26}
+  pay_groups: {BW1: PG_BIWEEKLY_US}
+cost_centers:
+  7: {}
+  8:
+    CC-4100: {to: CC-4150, note: "Customer Support moved from CC-4100 to CC-4150 on 2026-12-01"}

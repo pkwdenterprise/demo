@@ -1,0 +1,26 @@
+[
+  {
+    "file": "Human_Resources_v44.0.wsdl",
+    "url": "https://community.workday.com/sites/default/files/file-hosting/productionapi/Human_Resources/v44.0/Human_Resources.wsdl",
+    "sha256": "b7d7a930b22ba371609ca416ab27a6bcfbd25f31c78843cc692fd1d709215bfe",
+    "fetched": "2026-12-25"
+  },
+  {
+    "file": "Human_Resources_v44.0.xsd",
+    "url": "https://community.workday.com/sites/default/files/file-hosting/productionapi/Human_Resources/v44.0/Human_Resources.xsd",
+    "sha256": "a5720caaf662aa66696910661d96a8f9aa0b0eae3322b836a8d82c397193a51c",
+    "fetched": "2026-12-25"
+  },
+  {
+    "file": "Human_Resources_v47.1.wsdl",
+    "url": "https://community.workday.com/sites/default/files/file-hosting/productionapi/Human_Resources/v47.1/Human_Resources.wsdl",
+    "sha256": "19391ce76e08bdcd11e329b0afdfa6ef3be86077c013e0cbf5e991e5839717ec",
+    "fetched": "2026-12-25"
+  },
+  {
+    "file": "Human_Resources_v47.1.xsd",
+    "url": "https://community.workday.com/sites/default/files/file-hosting/productionapi/Human_Resources/v47.1/Human_Resources.xsd",
+    "sha256": "33a4e98a8ef32e1cd5eef3fe63c8faaae998688335753044e6dad59e130bc1ca",
+    "fetched": "2026-12-25"
+  }
+]

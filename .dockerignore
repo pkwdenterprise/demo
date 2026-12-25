@@ -1,0 +1,7 @@
+.git
+.venv
+data
+contracts/official
+tests
+reqs-docs
+**/__pycache__

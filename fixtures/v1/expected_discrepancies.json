@@ -1,0 +1,14 @@
+[
+["duplicate_record", "21019", "payroll"],
+["hire_date_mismatch", "21021", "payroll"],
+["missing_record", "21018", "payroll"],
+["missing_record", "21024", "benefits"],
+["orphan_record", "29999", "payroll"],
+["salary_mismatch", "21016", "payroll"],
+["salary_mismatch", "21017", "payroll"],
+["salary_mismatch", "21023", "benefits"],
+["terminated_but_active", "21027", "payroll"],
+["terminated_but_active", "21028", "benefits"],
+["unmapped_code", "21020", "payroll"],
+["unmatched_id", "21022", "payroll"]
+]
