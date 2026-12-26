@@ -2,24 +2,24 @@
 marp: true
 theme: deck
 lang: en
-title: Joiners, movers and leavers across Workday and ServiceNow
+title: "Case study: joiners, movers and leavers"
 ---
 
 <!-- _class: night cover -->
-<!-- _header: "Introduction" -->
+<!-- _header: "Case study" -->
 
-<p class="lead">Workday and ServiceNow, joined up inside your own cloud account</p>
+<p class="lead">One use of the secure AI appliance, across Workday and ServiceNow</p>
 
 <div class="title">
 
 # When someone joins, moves or leaves, the rest should follow
 
-<p class="lead">The problem, the evidence, our approach, and how your data stays protected</p>
+<p class="lead">The problem, the evidence and what the appliance would do about it</p>
 
 </div>
 
 <!--
-Notes: This is about one everyday process: what happens after a person’s job changes. I’ll start with what public auditors have found, then show how we would close the gap and protect the data while doing it.
+Notes: This deck covers one use of the appliance. The appliance itself, its security and its toolkit are in the main deck. Start there with anyone who hasn’t seen it.
 -->
 
 ---
@@ -27,9 +27,9 @@ Notes: This is about one everyday process: what happens after a person’s job c
 <!-- _class: demo -->
 <!-- _header: "Demonstration only" -->
 
-## This is a demonstration only
+## This is a demonstration case study
 
-<p class="lead">It shows an idea and how it could work. It is not a finished product, and nothing here is an offer or a promise of results.</p>
+<p class="lead">The appliance is a custom, secure AI system that runs in your own cloud account. This is one example of what it could be set up to do.</p>
 
 <div class="cards">
 
@@ -53,7 +53,7 @@ The people, the company data and the Workday system used in our working parts.
 
 ### What is planned
 
-The ServiceNow connection, the cloud setup and any use with live data.
+This workflow, the ServiceNow connection and any use with live data.
 
 </div>
 
@@ -66,7 +66,7 @@ No real employee or customer data is used. This work is independent and is not a
 </div>
 
 <!--
-Notes: Say this early and plainly. The problem is real and the sources are public. The solution is a demonstration, and the people in the examples are invented.
+Notes: Say this early and plainly. The problem is real and the sources are public. The workflow is an example, and the people in it are invented.
 -->
 
 ---
@@ -317,9 +317,9 @@ Notes: This is the oldest and thinnest of the evidence, one city in 2019. The au
 
 ---
 
-<!-- _header: "Our approach" -->
+<!-- _header: "The appliance at work" -->
 
-## Our approach: follow every change through to the end
+## What the appliance does: follow every change to the end
 
 <div class="cards steps">
 
@@ -363,7 +363,7 @@ Fixed rules decide who may see and do what. The AI model reads, drafts and expla
 
 </div>
 
-<p class="lead">It arrives as a virtual appliance in your cloud account, set up around your own Workday and ServiceNow configuration.</p>
+<p class="lead">All of this runs inside your own cloud account. The appliance deck covers the security and the design.</p>
 
 <!--
 Notes: Step four matters most. A closed ticket is not proof that an account was closed, so we check the result as well as the request.
@@ -384,131 +384,7 @@ Notes: Step four matters most. A closed ticket is not proof that an account was 
 | **Priya**, a contractor, finishes on Friday | The leaving date is entered weeks later. Her accounts stay open until then. | Her contract end date has passed with no leaving date in Workday, so her manager is asked. Once confirmed, closures are raised, then checked. |
 
 <!--
-Notes: These are illustrations of how it would work, not customer results. This is also the shape of the live demonstration: one joiner, one mover, one leaver.
--->
-
----
-
-<!-- _class: diagram -->
-<!-- _header: "Confidentiality" -->
-<!-- _footer: "Planned design. The only outside connections are to your own Workday and ServiceNow." -->
-
-## Your data stays inside your own cloud account
-
-<div class="frame" style="left:528px; top:270px; width:864px; height:640px">
-
-Your private network in AWS
-
-</div>
-
-<div class="box system" style="left: 128px; top: 360px">
-
-### Workday
-
-The record of who works here, and in what job
-
-Read-only account, limited to the fields you list
-
-</div>
-
-<div class="box system" style="left: 1504px; top: 360px">
-
-### ServiceNow
-
-Where requests are raised and tracked
-
-Limited account that can raise requests and read their status
-
-</div>
-
-<div class="box part" style="left: 568px; top: 360px">
-
-### Reader
-
-Takes only the approved fields and stores them encrypted
-
-</div>
-
-<div class="box part" style="left: 984px; top: 360px">
-
-### Rules
-
-Decide what is needed and who may see or approve it
-
-</div>
-
-<div class="box part" style="left: 568px; top: 640px">
-
-### AI model
-
-Runs here. Gets codes in place of names, and holds no passwords
-
-</div>
-
-<div class="box part" style="left: 984px; top: 640px">
-
-### Approvals
-
-A named person agrees, and every step is recorded
-
-</div>
-
-<div>
-<svg width="1920" height="1080" aria-hidden="true">
-<line x1="416" y1="470" x2="552" y2="470" stroke="#12263A"/><polygon points="568,470 552,462 552,478" fill="#12263A"/>
-<line x1="936" y1="470" x2="968" y2="470" stroke="#1B639F"/><polygon points="984,470 968,462 968,478" fill="#1B639F"/>
-<line x1="752" y1="580" x2="752" y2="624" stroke="#1B639F"/><polygon points="752,640 744,624 760,624" fill="#1B639F"/>
-<line x1="1168" y1="580" x2="1168" y2="624" stroke="#1B639F"/><polygon points="1168,640 1160,624 1176,624" fill="#1B639F"/>
-<line x1="936" y1="750" x2="968" y2="750" stroke="#1B639F"/><polygon points="984,750 968,742 968,758" fill="#1B639F"/>
-<line x1="1352" y1="750" x2="1488" y2="750" stroke="#12263A"/><polygon points="1504,750 1488,742 1488,758" fill="#12263A"/>
-</svg>
-
-</div>
-
-<!--
-Notes: We do not host your data. The appliance runs in an account you own, under your network controls. The AI model runs there too, so employee data is not sent to an outside AI service.
--->
-
----
-
-<!-- _class: promises compact -->
-<!-- _header: "Security" -->
-<!-- _footer: "The network controls and customer-held keys are planned. The other four work today on simulated data." -->
-
-## Promises you can check for yourself
-
-| What we commit to | How it works | How you check |
-| --- | --- | --- |
-| **Data stays in your account** | No route out except to your Workday and ServiceNow | Read your own network logs |
-| **We take only what’s needed** | A field that isn’t on your list is never stored | Review the list and look at what is stored |
-| **The AI model can’t act** | It has no passwords and no way to make changes | Try to trick it, with your own security team |
-| **No one acts alone** | Sensitive steps need a second person, never the requester | Try to approve your own request |
-| **The record shows tampering** | Each log entry is locked to the one before it | Change an entry and run the check |
-| **You hold the keys** | Stored data is encrypted with a key you control | Withdraw the key and see access stop |
-
-<!--
-Notes: Each promise comes with a test. We would like your security team to run these tests during the pilot rather than take our word for it. The status slide says which parts are built and which are planned.
--->
-
----
-
-<!-- _class: night risks -->
-<!-- _header: "Remaining risks" -->
-<!-- _footer: "In 2025 ServiceNow fixed a flaw (CVE-2025-12420) that let outsiders pose as users and run its AI agents. ServiceNow said it knew of no misuse." -->
-
-## Nobody can honestly guarantee zero risk
-
-<p class="lead">What we can do is keep the damage small, make problems visible and let you switch it off.</p>
-
-| What could still go wrong | What limits the damage |
-| --- | --- |
-| A flaw in our software | Narrow accounts, independent security testing before live data, and updates you approve |
-| A misused administrator account | Your own sign-in with a second check, two-person approval, and a copy of the log kept elsewhere |
-| Text written to mislead the AI model | The model only drafts. Fixed rules and a person stand between it and any change |
-| A weakness in Workday or ServiceNow | We hold a small copy of the data, and you can cut either connection at once |
-
-<!--
-Notes: If a supplier promises that data can never be compromised, ask them how. Our promise is narrower: limited data, limited powers, and evidence you can check.
+Notes: These are illustrations of how it would work, not customer results. This is also the shape of a live demonstration: one joiner, one mover, one leaver.
 -->
 
 ---
@@ -556,70 +432,6 @@ Notes: We are not replacing either product, and we would reuse an existing integ
 
 ---
 
-<!-- _header: "Next steps" -->
-
-## Start by measuring, then fix one flow
-
-<div class="cards steps">
-
-<div class="card">
-
-### Measure
-
-Read-only. Compare recent joiners, movers and leavers in Workday with what happened in ServiceNow.
-
-<p class="small">You get your own version of the audit figures in this deck.</p>
-
-</div>
-
-<div class="card">
-
-### Fix one flow
-
-Pick the most costly gap. Set the appliance up around your rules, with a person approving every step.
-
-<p class="small">Success is agreed first, such as days to close a leaver’s access.</p>
-
-</div>
-
-<div class="card">
-
-### Extend
-
-Add the other flows once the first has met its target and your security team is satisfied.
-
-<p class="small">What we set up for you is documented and yours to keep.</p>
-
-</div>
-
-</div>
-
-<div class="split status">
-
-<div class="col">
-
-### Working today, on simulated data
-
-<p class="small">Workday reader with a field list, encrypted storage, names replaced by codes, two-person approval, tamper-evident log</p>
-
-</div>
-
-<div class="col">
-
-### To be built or proven
-
-<p class="small">ServiceNow connection, packaging for your cloud account, customer-held keys, security testing, use with a live Workday system</p>
-
-</div>
-
-</div>
-
-<!--
-Notes: Be direct about status. The protective parts exist and run against a simulated Workday system. The ServiceNow side and the cloud packaging come next. The question to leave them with: could we measure your last three months of leavers?
--->
-
----
-
 <!-- _class: sources compact -->
 <!-- _header: "Sources" -->
 
@@ -629,11 +441,10 @@ Notes: Be direct about status. The protective parts exist and run against a simu
 | --- | --- |
 | [Florida Auditor General, 2021-075](https://flauditor.gov/pages/pdf_files/2021-075.pdf) | 337 of 727 leavers with late access removal; reasons for delay |
 | Nebraska Auditor, letters of [Feb 2014](https://auditors.nebraska.gov/APA_Reports/2014/SA300-02102014-July_1_2012_through_June_30_2013_CAFR_Managment_Letter.pdf), [Dec 2014](https://auditors.nebraska.gov/APA_Reports/2014/SA65-12192014-July_1_2013_through_June_30_2014_CAFR_Management_Letter.pdf), [2017](https://auditors.nebraska.gov/APA_Reports/2017/SA100-01242017-July_1_2015_through_June_30_2016_DAS_CAFR_Management_Letter.pdf), [2019](https://auditors.nebraska.gov/APA_Reports/2019/SA65-01302019-July_1_2017_through_June_30_2018_CAFR_Management_Letter.pdf) | Repeated late removal of finance-system access; use after leaving |
-| [CISA and MS-ISAC, AA24-046A](https://cisa.gov/news-events/cybersecurity-advisories/aa24-046a) | Break-in through a former employee’s account |
+| [CISA and MS-ISAC, AA24-046A](https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-046a) | Break-in through a former employee’s account |
 | [Treasury Inspector General, 2026-108-005](https://www.tigta.gov/sites/default/files/reports/2026-02/2026108005fr.pdf) | Late laptops for new IRS staff |
 | [Denver Auditor, April 2019](https://www.denvergov.org/files/assets/public/v/1/auditor/documents/audit-services/audit-reports/2019/workdayaccesscontrols_april2019_final.pdf) | Access kept after a change of position |
 | ServiceNow [forum post](https://www.servicenow.com/community/developer-forum/workday-to-servicenow-itsm-integration-to-generate-ritm/m-p/3243176) and [documentation](https://www.servicenow.com/docs/r/SogDT~k7ktsbe1ZYegnaLg/q7M9iWd0TNnPPKalql~2Fg) | Retyping joiner details; limits of the Workday integration |
-| [AppOmni on CVE-2025-12420](https://appomni.com/ao-labs/bodysnatcher-agentic-ai-security-vulnerability-in-servicenow/) | The ServiceNow flaw fixed in October 2025 |
 
 <p class="small">The audits cover US public bodies, which publish their findings. None of them examined a combined Workday and ServiceNow setup.</p>
 
