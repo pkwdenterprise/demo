@@ -1,0 +1,44 @@
+number: 2
+name: Stuck request tracker
+question: Where are my hires and transfers, and who has them?
+summary: Managers see their open hires and job changes, who has each one and for how long, and can send that person a reminder.
+built_from: Process Detective
+people:
+  - {id: "21012", as: Manager with a hire and a transfer open}
+  - {id: "21009", as: Has the approval that is late, start: inbox}
+  - {id: "21005", as: Manager with a promotion nobody was assigned}
+  - {id: "21003", as: HR partner who sees every open request}
+reads:
+  - {data: Hire and job change events, how: "Workday's business process data, through a report or REST. Workday's own process security applies."}
+  - {data: Workflow steps and target times, how: Workday's business process definitions}
+objects:
+  - name: Request reminder
+    prefix: REM
+    about: One reminder about one step. It records that someone was asked, and changes nothing else.
+    domain: Request Reminders
+    fields:
+      - {name: request, type: TEXT, required: true, indexed: true, note: The Workday event ID}
+      - {name: subject, type: TEXT, required: true}
+      - {name: step, type: TEXT, required: true}
+      - {name: about_worker, type: SINGLE_INSTANCE, target: WORKER, required: true, label: Worker it's about}
+      - {name: sent_by, type: SINGLE_INSTANCE, target: WORKER, required: true, label: Sender}
+      - {name: sent_to, type: SINGLE_INSTANCE, target: WORKER, required: true, label: Recipient}
+      - {name: sent_on, type: DATE, required: true}
+      - {name: message, type: TEXT, required: true, long: true}
+domains:
+  - {name: Request Reminders, protects: Who was reminded about which step}
+security:
+  - {domain: Request Reminders, group: Manager, access: modify, scope: "reports:about_worker"}
+  - {domain: Request Reminders, group: Employee As Self, access: view, scope: "self:sent_to"}
+  - {domain: Request Reminders, group: HR Partner, access: modify, scope: all}
+screens:
+  - {id: requests, name: Open requests, for: [Manager, HR Partner], does: "Lists open requests with who has each one. Opening one shows every step, what is late and what it holds up."}
+  - {id: inbox, name: Reminders for me, for: [Employee As Self], does: Shows reminders other people have sent this person}
+processes: []
+no_process: "None needed. A reminder can't approve, skip or reassign a step, so it doesn't need approval. To prevent nagging, the app allows one reminder per step per day."
+orchestrations:
+  - {name: Send reminder, starts: When a reminder is saved, does: "Sends a Workday notification or an email to the person who has the step"}
+confirm:
+  - Which process fields a manager can read through the tenant's process security policies
+  - Whether step target times are kept in the process definition or have to be stored in the app
+  - Workday can send its own reminders on a schedule. Check whether they already cover this need

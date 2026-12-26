@@ -1,0 +1,55 @@
+number: 3
+name: Access request with impact preview
+question: What would this access change open up?
+summary: Someone who needs to see a record finds out how many records each possible change would open. They pick the smallest one, and it goes for approval with the count attached.
+built_from: Security Detective
+people:
+  - {id: "21005", as: Manager who needs to see a record}
+  - {id: "21004", as: "Security administrator, first approver", start: approve}
+  - {id: "21001", as: Approves changes that open many records, start: approve}
+reads:
+  - {data: "Security groups, their members, and domain policies", how: "Workday security reports, run by an account the requester can't use"}
+  - {data: Which organization each worker belongs to, how: "Workday's worker data, through REST"}
+objects:
+  - name: Access request
+    prefix: ACR
+    about: "One person's request for one kind of access. The impact is measured by the app and can't be edited."
+    domain: Access Requests
+    fields:
+      - {name: requester, type: SINGLE_INSTANCE, target: WORKER, required: true}
+      - {name: action, type: TEXT, required: true, choices: [view, modify], label: "What do you need to do?"}
+      - {name: data, type: TEXT, required: true, choices: [Compensation, Payroll results, Time off, Worker profile], label: Kind of data}
+      - {name: record_for, type: SINGLE_INSTANCE, target: WORKER, required: true, label: "Whose record?"}
+      - {name: reason, type: TEXT, required: true, long: true, label: "Why do you need it?"}
+      - {name: until, type: DATE, required: true, label: Needed until}
+      - {name: change, type: TEXT, label: Change requested}
+      - {name: change_key, type: TEXT}
+      - {name: records_opened, type: DECIMAL, min: 0, note: Extra worker records the change would open}
+      - {name: also_opens, type: TEXT, note: Other kinds of data the same change would open}
+      - {name: status, type: TEXT}
+domains:
+  - {name: Access Requests, protects: "Who asked for what access, why, and what it would open"}
+security:
+  - {domain: Access Requests, group: Employee As Self, access: modify, scope: "self:requester"}
+  - {domain: Access Requests, group: Security Administrator, access: view, scope: all}
+  - {domain: Access Requests, group: Executive, access: view, scope: assigned}
+screens:
+  - {id: request, name: Request access, for: [Employee As Self], does: "Says whether the person already has access. If not, it shows each change that would work and how many records it opens"}
+  - {id: approve, name: Requests, for: [Security Administrator, Executive], does: "Shows the reason, the measured impact and the approval history"}
+processes:
+  - name: Access Request Event
+    object: Access request
+    done: Access granted
+    declined: Declined
+    steps:
+      - {id: a, type: Initiation, name: Request access, by: starter}
+      - {id: b, type: Approval, name: Check the need, by: "group:Security Administrator", status: With security}
+      - {id: c, type: Approval, name: Approve a high-impact change, by: "group:Executive", status: With executive, when: high_impact, when_text: Opens more than 20 records}
+      - {id: d, type: Action, name: Make the change in Workday, by: "group:Security Administrator", status: Approved}
+orchestrations:
+  - {name: Measure impact, starts: When a request is previewed, does: "Reads the security setup, tests each change on a copy, and returns counts only"}
+  - {name: Access ends, starts: On the 'needed until' date, does: Asks the security administrator to remove the access}
+confirm:
+  - "The change itself is made by an administrator in Workday, not by this app. Confirm that suits the client's audit rules"
+  - "Real tenants have many more security group types than this model. The impact check has to be proven against known cases first"
+  - The account that reads the security setup needs its own review

@@ -72,10 +72,14 @@ class _Transaction:
 
     def __enter__(self):
         self.s._lock.acquire()
-        self.s._db.execute("BEGIN IMMEDIATE")
+        # Inside another transaction, join it: the outer one commits or rolls back everything.
+        self.joined = self.s._db.in_transaction
+        if not self.joined:
+            self.s._db.execute("BEGIN IMMEDIATE")
 
     def __exit__(self, exc_type, *_):
         try:
-            self.s._db.execute("ROLLBACK" if exc_type else "COMMIT")
+            if not self.joined:
+                self.s._db.execute("ROLLBACK" if exc_type else "COMMIT")
         finally:
             self.s._lock.release()

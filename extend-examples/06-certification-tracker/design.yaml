@@ -1,0 +1,62 @@
+number: 6
+name: Certification tracker
+question: Whose certifications are about to expire, and which teams are exposed?
+summary: "Records certificates and their expiry dates, reminds people in good time, and flags teams that will fall below the number of holders they need."
+people:
+  - {id: "21012", as: Manager of a team about to fall short}
+  - {id: "21015", as: Employee whose certificate expires soon, start: mine}
+  - {id: "21003", as: HR partner who checks renewals, start: verify}
+reads:
+  - {data: "Workers, their managers and their organizations", how: "Workday's worker data, through REST"}
+objects:
+  - name: Certification type
+    prefix: CTY
+    about: "A kind of certificate, and how many people in a team need to hold it."
+    domain: Certification Setup
+    fields:
+      - {name: name, type: TEXT, required: true}
+      - {name: issuer, type: TEXT, required: true}
+      - {name: valid_months, type: DECIMAL, required: true, min: 1, max: 120, label: Valid for (months)}
+      - {name: team, type: SINGLE_INSTANCE, target: ORGANIZATION, required: true, label: Team that needs it}
+      - {name: minimum, type: DECIMAL, required: true, min: 1, label: Holders needed}
+  - name: Worker certification
+    prefix: CRT
+    about: One certificate held by one person. A renewal is a new record, so the history is kept.
+    domain: Worker Certifications
+    fields:
+      - {name: worker, type: SINGLE_INSTANCE, target: WORKER, required: true}
+      - {name: type, type: SINGLE_INSTANCE, target: Certification type, required: true, label: Certificate}
+      - {name: number, type: TEXT, required: true, label: Certificate number}
+      - {name: issued, type: DATE, required: true, label: Issue date}
+      - {name: expires, type: DATE, required: true, indexed: true, note: Issue date plus the months the certificate is valid. Set by the app}
+      - {name: document, type: ATTACHMENT, note: The simulation stores a file name only}
+      - {name: reminded_on, type: DATE, label: Last reminded on, note: The app sets this when a reminder is sent}
+      - {name: status, type: TEXT}
+    derived:
+      - {name: Days left, type: INTEGER, rule: Expiry date minus today}
+domains:
+  - {name: Certification Setup, protects: "Certificate types and team minimums"}
+  - {name: Worker Certifications, protects: Each person's certificates and documents}
+security:
+  - {domain: Certification Setup, group: Employee As Self, access: view, scope: all}
+  - {domain: Certification Setup, group: HR Partner, access: modify, scope: all}
+  - {domain: Worker Certifications, group: Employee As Self, access: modify, scope: "self:worker"}
+  - {domain: Worker Certifications, group: Manager, access: view, scope: "reports:worker"}
+  - {domain: Worker Certifications, group: HR Partner, access: modify, scope: all}
+screens:
+  - {id: teams, name: Teams at risk, for: [Manager, HR Partner], does: "Compares valid certificates now, and in 30 days, with the number each team needs. Sends reminders"}
+  - {id: mine, name: My certifications, for: [Employee As Self], does: Shows expiry dates and lets the employee send a renewal}
+  - {id: verify, name: Renewals to check, for: [HR Partner], does: Shows each renewal with its document for approval}
+processes:
+  - name: Certification Renewal Event
+    object: Worker certification
+    done: Verified
+    declined: Declined
+    steps:
+      - {id: a, type: Initiation, name: Send the renewal, by: starter}
+      - {id: b, type: Approval, name: Check the document, by: "group:HR Partner", status: With HR}
+orchestrations:
+  - {name: Expiry reminders, starts: Daily, does: "Reminds people 60, 30 and 7 days before a certificate expires, and tells their manager at 7 days"}
+confirm:
+  - "Workday already has a certifications section on worker profiles. Check whether it covers this, and add only the team minimums and reminders if so"
+  - Which certificates are legally required, and what happens to someone's work when one expires

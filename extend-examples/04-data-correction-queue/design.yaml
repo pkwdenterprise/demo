@@ -1,0 +1,51 @@
+number: 4
+name: Data correction queue
+question: Which vendor records are wrong, and who approved the fix?
+summary: "Mismatches with the payroll and benefits vendors arrive in one queue, each with its evidence. Payroll prepares a fix, HR approves it, and only then does it go to the vendor."
+built_from: Reconciliation
+people:
+  - {id: "21002", as: Payroll specialist who prepares fixes}
+  - {id: "21003", as: HR partner who approves them}
+reads:
+  - {data: "Workers, salaries, hire dates and pay groups", how: "Workday's worker data, through a report"}
+  - {data: Vendor records, how: "Files from the payroll and benefits vendors, compared by an orchestration each night"}
+objects:
+  - name: Data correction
+    prefix: COR
+    about: One mismatch between Workday and a vendor, and the fix for it.
+    domain: Data Corrections
+    fields:
+      - {name: finding, type: TEXT, required: true, indexed: true, note: Stops the same mismatch from being added twice}
+      - {name: worker, type: SINGLE_INSTANCE, target: WORKER, note: Empty when the vendor has a record Workday doesn't know}
+      - {name: person, type: TEXT, required: true}
+      - {name: system, type: TEXT, required: true, choices: [Payroll vendor, Benefits vendor]}
+      - {name: issue, type: TEXT, required: true}
+      - {name: annual_effect, type: CURRENCY, required: true, label: Effect on annual pay}
+      - {name: fix, type: TEXT, required: true}
+      - {name: change_from, type: TEXT}
+      - {name: change_to, type: TEXT}
+      - {name: note, type: TEXT, long: true, label: "What did you check?"}
+      - {name: status, type: TEXT}
+domains:
+  - {name: Data Corrections, protects: "Mismatches, including salaries, and the fixes for them"}
+security:
+  - {domain: Data Corrections, group: Payroll Specialist, access: modify, scope: all}
+  - {domain: Data Corrections, group: HR Partner, access: view, scope: all}
+screens:
+  - {id: queue, name: Queue, for: [Payroll Specialist, HR Partner], does: "Lists mismatches, largest first. Opening one shows why the records differ and the proposed fix"}
+  - {id: sent, name: Sent to vendors, for: [Payroll Specialist, HR Partner], does: "Lists approved fixes with who prepared and who approved each one"}
+processes:
+  - name: Data Correction Event
+    object: Data correction
+    done: Sent to vendor
+    declined: Needs rework
+    steps:
+      - {id: a, type: Initiation, name: Prepare the fix, by: "group:Payroll Specialist"}
+      - {id: b, type: Approval, name: Approve the fix, by: "group:HR Partner", status: With HR}
+      - {id: c, type: Service, name: Send it to the vendor, by: system}
+orchestrations:
+  - {name: Nightly comparison, starts: When both vendor files arrive, does: Compares them with Workday and adds new mismatches to the queue}
+  - {name: Send correction, starts: After approval, does: Adds the fix to the next correction file for the vendor}
+confirm:
+  - How each vendor accepts corrections. Some take files, some need a person to use their website
+  - Volume. A first comparison at a large client can find thousands of mismatches and needs grouping

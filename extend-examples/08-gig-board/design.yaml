@@ -1,0 +1,65 @@
+number: 8
+name: Internal gig board
+question: Who could help with this short project?
+summary: "Managers post short projects, employees apply, and the employee's own manager agrees to the hours before anyone is chosen."
+people:
+  - {id: "21006", as: Employee looking for a project}
+  - {id: "21005", as: Their manager, start: team}
+  - {id: "21007", as: Manager who posted a project, start: gigs}
+reads:
+  - {data: "Workers, managers and departments", how: "Workday's worker data, through REST"}
+objects:
+  - name: Gig
+    prefix: GIG
+    about: One short project.
+    domain: Gigs
+    fields:
+      - {name: title, type: TEXT, required: true}
+      - {name: description, type: TEXT, required: true, long: true, label: "What needs doing?"}
+      - {name: skills, type: TEXT, required: true, label: Helpful skills}
+      - {name: hours, type: DECIMAL, required: true, min: 1, max: 8, label: Hours a week}
+      - {name: starts, type: DATE, required: true}
+      - {name: ends, type: DATE, required: true}
+      - {name: places, type: DECIMAL, required: true, min: 1, max: 5}
+      - {name: posted_by, type: SINGLE_INSTANCE, target: WORKER, required: true}
+      - {name: status, type: TEXT, choices: [Open, Filled], default: Open}
+    derived:
+      - {name: Places left, type: INTEGER, rule: Places minus accepted applications}
+  - name: Gig application
+    prefix: APP
+    about: One person applying to one gig.
+    domain: Gig Applications
+    fields:
+      - {name: gig, type: SINGLE_INSTANCE, target: Gig, required: true}
+      - {name: worker, type: SINGLE_INSTANCE, target: WORKER, required: true, label: Applicant}
+      - {name: gig_owner, type: SINGLE_INSTANCE, target: WORKER, required: true, note: Copied from the gig so the last step can be routed}
+      - {name: why, type: TEXT, required: true, long: true, label: "Why would you like to do this?"}
+      - {name: status, type: TEXT}
+domains:
+  - {name: Gigs, protects: The board itself}
+  - {name: Gig Applications, protects: Who applied and what was decided}
+security:
+  - {domain: Gigs, group: Employee As Self, access: view, scope: all}
+  - {domain: Gigs, group: Manager, access: modify, scope: "self:posted_by"}
+  - {domain: Gig Applications, group: Employee As Self, access: modify, scope: "self:worker"}
+  - {domain: Gig Applications, group: Manager, access: view, scope: "reports:worker"}
+  - {domain: Gig Applications, group: Manager, access: view, scope: "self:gig_owner"}
+screens:
+  - {id: board, name: Board, for: [Employee As Self], does: Lists open gigs. Opening one shows the details and an application form}
+  - {id: mine, name: My applications, for: [Employee As Self], does: Shows each application and where it is}
+  - {id: gigs, name: Gigs I posted, for: [Manager], does: "Posts a gig, compares applicants and chooses"}
+  - {id: team, name: Team hours, for: [Manager], does: Shows the hours the manager's team has given to gigs and asks for approval of more}
+processes:
+  - name: Gig Application Event
+    object: Gig application
+    done: Accepted
+    declined: Not selected
+    steps:
+      - {id: a, type: Initiation, name: Apply, by: starter}
+      - {id: b, type: Approval, name: Agree to the hours, by: "manager:worker", status: With manager}
+      - {id: c, type: Approval, name: Choose the applicant, by: "field:gig_owner", status: With gig owner}
+orchestrations:
+  - {name: Gig ending, starts: One week before a gig ends, does: Reminds both managers and asks whether it needs extending}
+confirm:
+  - "Workday sells a talent marketplace that includes gigs. This makes sense only for a client who doesn't have it"
+  - "Whether gig work changes pay, overtime or job classification, especially for hourly staff"

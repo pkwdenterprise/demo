@@ -1,0 +1,80 @@
+number: 10
+name: Employee recognition
+question: How do we thank people without overspending?
+summary: "Anyone can recognize a colleague with a small award. The recipient's manager approves it, and the team's budget is held from the moment it's sent."
+people:
+  - {id: "21006", as: Employee who wants to thank someone}
+  - {id: "21005", as: "Manager who approves awards for their team", start: approve}
+  - {id: "21009", as: Finance partner who watches the budgets, start: budgets}
+reads:
+  - {data: "Workers, managers and organizations", how: "Workday's worker data, through REST"}
+objects:
+  - name: Recognition budget
+    prefix: BUD
+    about: What one team can spend on awards in one quarter.
+    domain: Recognition Budgets
+    fields:
+      - {name: team, type: SINGLE_INSTANCE, target: ORGANIZATION, required: true}
+      - {name: manager, type: SINGLE_INSTANCE, target: WORKER, required: true}
+      - {name: quarter, type: TEXT, required: true, indexed: true}
+      - {name: amount, type: CURRENCY, required: true, min: 0}
+    derived:
+      - {name: Spent, type: DECIMAL, rule: Sum of approved awards}
+      - {name: Held, type: DECIMAL, rule: Sum of awards waiting for approval}
+      - {name: Left, type: DECIMAL, rule: "Amount minus spent, minus held"}
+  - name: Award
+    prefix: AWD
+    about: One award from one person to another.
+    domain: Awards
+    fields:
+      - {name: giver, type: SINGLE_INSTANCE, target: WORKER, required: true}
+      - {name: recipient, type: SINGLE_INSTANCE, target: WORKER, required: true, label: "Who are you thanking?"}
+      - {name: value, type: TEXT, required: true, choices: [Customer first, Teamwork, Craft, Ownership], label: Company value}
+      - {name: message, type: TEXT, required: true, long: true, label: "What did they do?"}
+      - {name: amount, type: CURRENCY, required: true, min: 1000, max: 25000, label: Amount in dollars}
+      - {name: budget, type: SINGLE_INSTANCE, target: Recognition budget, required: true}
+      - {name: given_on, type: DATE, required: true}
+      - {name: status, type: TEXT}
+  - name: Recognition post
+    prefix: POST
+    about: What everyone sees once an award is approved. It never shows the amount.
+    domain: Recognition Feed
+    fields:
+      - {name: giver, type: SINGLE_INSTANCE, target: WORKER, required: true}
+      - {name: recipient, type: SINGLE_INSTANCE, target: WORKER, required: true}
+      - {name: value, type: TEXT, required: true}
+      - {name: message, type: TEXT, required: true, long: true}
+      - {name: posted_on, type: DATE, required: true}
+domains:
+  - {name: Recognition Budgets, protects: Team budgets and what's left}
+  - {name: Awards, protects: "Amounts, and awards that are waiting or declined"}
+  - {name: Recognition Feed, protects: "Approved awards, without amounts"}
+security:
+  - {domain: Recognition Budgets, group: Manager, access: view, scope: "self:manager"}
+  - {domain: Recognition Budgets, group: Finance Partner, access: modify, scope: all}
+  - {domain: Awards, group: Employee As Self, access: modify, scope: "self:giver"}
+  - {domain: Awards, group: Manager, access: view, scope: "reports:recipient"}
+  - {domain: Awards, group: Executive, access: view, scope: assigned}
+  - {domain: Awards, group: Finance Partner, access: view, scope: all}
+  - {domain: Recognition Feed, group: Employee As Self, access: view, scope: all}
+screens:
+  - {id: give, name: Give an award, for: [Employee As Self], does: "Sends an award and shows the giver's limit and history"}
+  - {id: feed, name: Recognition, for: [Employee As Self], does: "Shows approved awards to everyone, without amounts"}
+  - {id: approve, name: To approve, for: [Manager, Executive], does: "Shows each award beside the budget, and points out awards two people gave each other"}
+  - {id: budgets, name: Budgets, for: [Manager, Finance Partner], does: "Shows what each team has spent, what's held and what's left"}
+processes:
+  - name: Award Event
+    object: Award
+    done: Approved
+    declined: Declined
+    steps:
+      - {id: a, type: Initiation, name: Send the award, by: starter}
+      - {id: b, type: Approval, name: Approve the award, by: "manager:recipient", status: With manager}
+      - {id: c, type: Service, name: Pay it and post it, by: system}
+orchestrations:
+  - {name: Pay it and post it, starts: After approval, does: "Sends a one-time payment request to Workday, then adds the award to the feed"}
+  - {name: New quarter, starts: On the first day of each quarter, does: Creates budgets from the amounts finance entered}
+confirm:
+  - "Awards paid in money or gift cards are usually taxable. Payroll has to decide how to handle them"
+  - "Workday sells recognition and one-time payment features. Check what the client already has"
+  - Whether contractors and hourly staff can take part

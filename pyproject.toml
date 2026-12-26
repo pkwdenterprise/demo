@@ -27,7 +27,7 @@ packages = ["src/wdkit", "src/mock_workday", "src/portfolio"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src", "tests"]
+pythonpath = ["src", "tests", "extend-examples"]
 filterwarnings = ["ignore:Using `httpx`"]
 
 [tool.ruff]

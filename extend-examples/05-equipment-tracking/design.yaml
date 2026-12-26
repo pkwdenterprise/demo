@@ -1,0 +1,80 @@
+number: 5
+name: Equipment tracking
+question: Who has our laptops and badges, and did leavers return them?
+summary: The equipment team assigns laptops, badges and phones, employees confirm what they received, and everything a leaver holds is tracked until it's back.
+people:
+  - {id: "21010", as: Equipment coordinator}
+  - {id: "21006", as: Employee with a new laptop to confirm, start: mine}
+  - {id: "21011", as: Manager of someone who left with equipment}
+  - {id: "21009", as: Finance partner who approves write-offs, start: writeoffs}
+reads:
+  - {data: "Workers, managers, hire dates and termination dates", how: "Workday's worker data, through REST. Never copied."}
+objects:
+  - name: Asset
+    prefix: AST
+    about: One physical item.
+    domain: Equipment Inventory
+    fields:
+      - {name: tag, type: TEXT, required: true, indexed: true, label: Asset tag}
+      - {name: kind, type: TEXT, required: true, choices: [Laptop, Badge, Phone], label: Type}
+      - {name: model, type: TEXT, required: true}
+      - {name: cost, type: CURRENCY, required: true, min: 0}
+      - {name: status, type: TEXT, required: true, choices: [Available, Assigned, In repair, Write-off requested, Written off]}
+  - name: Asset assignment
+    prefix: ASG
+    about: Who had which item, and when. A new record for each handover, so history is never overwritten.
+    domain: Equipment Assignments
+    fields:
+      - {name: asset, type: SINGLE_INSTANCE, target: Asset, required: true}
+      - {name: worker, type: SINGLE_INSTANCE, target: WORKER, required: true}
+      - {name: assigned_on, type: DATE, required: true}
+      - {name: confirmed_on, type: DATE, label: Receipt confirmed on, note: The app sets this when the employee confirms}
+      - {name: collected_on, type: DATE, label: Collected by manager on, note: The app sets this when the manager confirms}
+      - {name: returned_on, type: DATE}
+      - {name: condition, type: TEXT, choices: [Good, Damaged], label: Condition on return}
+    derived:
+      - {name: Due back, type: DATE, rule: Termination date plus 7 days}
+      - {name: Days overdue, type: INTEGER, rule: "Today minus due back, while nothing is returned"}
+  - name: Asset write-off
+    prefix: WOF
+    about: A request to stop chasing an item and record its cost as lost.
+    domain: Equipment Write-offs
+    fields:
+      - {name: asset, type: SINGLE_INSTANCE, target: Asset, required: true}
+      - {name: worker, type: SINGLE_INSTANCE, target: WORKER, required: true, label: Last held by}
+      - {name: amount, type: CURRENCY, required: true, min: 0}
+      - {name: reason, type: TEXT, required: true, long: true}
+      - {name: status, type: TEXT}
+domains:
+  - {name: Equipment Inventory, protects: "The list of items, with cost and status"}
+  - {name: Equipment Assignments, protects: Who holds or held each item}
+  - {name: Equipment Write-offs, protects: Loss requests and amounts}
+security:
+  - {domain: Equipment Inventory, group: Equipment Coordinator, access: modify, scope: all}
+  - {domain: Equipment Assignments, group: Equipment Coordinator, access: modify, scope: all}
+  - {domain: Equipment Assignments, group: Employee As Self, access: view, scope: "self:worker"}
+  - {domain: Equipment Assignments, group: Manager, access: view, scope: "reports:worker"}
+  - {domain: Equipment Write-offs, group: Equipment Coordinator, access: modify, scope: all}
+  - {domain: Equipment Write-offs, group: Finance Partner, access: view, scope: all}
+screens:
+  - {id: leavers, name: Collect from leavers, for: [Equipment Coordinator, Manager], does: "Lists what each leaver still has and how late it is. Managers mark items collected, and coordinators check them in."}
+  - {id: assign, name: Assign, for: [Equipment Coordinator], does: Shows people with no laptop and hands out available items}
+  - {id: inventory, name: Inventory, for: [Equipment Coordinator], does: "Counts items by type and status, lists items that need attention, and shows one person's items"}
+  - {id: mine, name: My equipment, for: [Employee As Self], does: Shows the employee's items and lets them confirm receipt}
+  - {id: writeoffs, name: Write-offs, for: [Finance Partner, Equipment Coordinator], does: Shows loss requests and their approval}
+processes:
+  - name: Asset Write-off Event
+    object: Asset write-off
+    done: Approved
+    declined: Declined
+    steps:
+      - {id: a, type: Initiation, name: Request write-off, by: "group:Equipment Coordinator"}
+      - {id: b, type: Approval, name: Approve the loss, by: "group:Finance Partner", status: With finance}
+      - {id: c, type: Service, name: Close the item, by: system}
+orchestrations:
+  - {name: Start collection, starts: When a termination is completed in Workday, does: "Finds the worker's open assignments, sets the due date, and notifies the manager and coordinator"}
+  - {name: Overdue reminder, starts: "Daily", does: Reminds the manager about items past their due date}
+confirm:
+  - Whether the client already tracks laptops in an IT asset system. If so, this app should read from it
+  - Who may see that someone is leaving before their last day
+  - Local law and policy on deducting lost equipment from pay. This design doesn't do it

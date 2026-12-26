@@ -1,0 +1,80 @@
+number: 7
+name: Return to work and accommodations
+question: How do I ask for support without everyone knowing why?
+summary: "An employee asks for changes at work in a short guided form. Health details stay with one case specialist, and the manager sees only the adjustments they're asked to support."
+people:
+  - {id: "21006", as: Employee who can ask for support}
+  - {id: "21083", as: "Case specialist, the only person who can read health details", start: cases}
+  - {id: "21005", as: Manager who sees adjustments only, start: team}
+  - {id: "21036", as: Employee with a request in progress}
+  - {id: "21003", as: HR partner who sees totals only, start: totals}
+reads:
+  - {data: Workers and their managers, how: "Workday's worker data, through REST"}
+objects:
+  - name: Support case
+    prefix: SUP
+    about: "One request for support. Health fields sit in their own security domain, apart from the rest of the case."
+    domain: Support Cases
+    fields:
+      - {name: worker, type: SINGLE_INSTANCE, target: WORKER, required: true}
+      - {name: kind, type: TEXT, required: true, choices: [Returning to work after leave, Adjustment to my current job], label: "What do you need?"}
+      - {name: needed_from, type: DATE, required: true, label: "From when?"}
+      - {name: difficulty, type: TEXT, required: true, long: true, label: "Which parts of your job are difficult right now?"}
+      - {name: health_details, type: TEXT, long: true, domain: Case Health Details, label: Health details}
+      - {name: provider_note, type: ATTACHMENT, domain: Case Health Details, label: Note from a health provider}
+      - {name: status, type: TEXT}
+  - name: Work adjustment
+    prefix: ADJ
+    about: One practical change to how someone works. It never says why.
+    domain: Work Adjustments
+    fields:
+      - {name: case, type: SINGLE_INSTANCE, target: Support case, required: true}
+      - {name: adjustment, type: TEXT, required: true, long: true, label: "What will change?"}
+      - {name: starts, type: DATE, required: true}
+      - {name: review_on, type: DATE, required: true, label: Review date}
+  - name: Health details opened
+    prefix: LOG
+    about: A line for every time someone else opens the health details. The employee can see it.
+    domain: Case Access Log
+    fields:
+      - {name: case, type: SINGLE_INSTANCE, target: Support case, required: true}
+      - {name: opened_by, type: SINGLE_INSTANCE, target: WORKER, required: true}
+      - {name: opened_on, type: DATE, required: true}
+      - {name: reason, type: TEXT, required: true, long: true, label: "Why do you need to open them?"}
+domains:
+  - {name: Support Cases, protects: "The request, without health information"}
+  - {name: Case Health Details, protects: Health details and provider notes}
+  - {name: Work Adjustments, protects: The practical changes that were agreed}
+  - {name: Case Access Log, protects: Who opened the health details and why}
+security:
+  - {domain: Support Cases, group: Employee As Self, access: modify, scope: "self:worker"}
+  - {domain: Support Cases, group: Case Specialist, access: modify, scope: all}
+  - {domain: Case Health Details, group: Employee As Self, access: modify, scope: "self:worker"}
+  - {domain: Case Health Details, group: Case Specialist, access: view, scope: all}
+  - {domain: Work Adjustments, group: Employee As Self, access: view, scope: "self:case.worker"}
+  - {domain: Work Adjustments, group: Case Specialist, access: modify, scope: all}
+  - {domain: Work Adjustments, group: Manager, access: view, scope: "reports:case.worker"}
+  - {domain: Case Access Log, group: Employee As Self, access: view, scope: "self:case.worker"}
+  - {domain: Case Access Log, group: Case Specialist, access: modify, scope: all}
+screens:
+  - {id: mine, name: My support, for: [Employee As Self], does: "A guided request, then the plan, its progress and who has opened the health details"}
+  - {id: cases, name: Cases, for: [Case Specialist], does: "Each case with its difficulties and plan. Health details stay closed until the specialist gives a reason"}
+  - {id: team, name: Team adjustments, for: [Manager], does: "Shows only the adjustments for the manager's own team, with no reason or case type"}
+  - {id: totals, name: Totals, for: [HR Partner], does: "One count of open cases. Below five, it shows only that there are fewer than five"}
+processes:
+  - name: Support Case Event
+    object: Support case
+    done: Active plan
+    declined: Being revised
+    steps:
+      - {id: a, type: Initiation, name: Ask for support, by: starter}
+      - {id: b, type: Action, name: Talk it through and propose adjustments, by: "group:Case Specialist", status: With case specialist}
+      - {id: c, type: Approval, name: Confirm the team can support this, by: "manager:worker", status: With manager}
+      - {id: d, type: Approval, name: Agree to the plan, by: starter, status: Waiting for employee}
+orchestrations:
+  - {name: Review due, starts: On each review date, does: Asks the case specialist to check in with the employee}
+confirm:
+  - "The legal duties that apply, such as the ADA in the US, with the client's employment counsel. This is a design, not legal advice"
+  - "Whether health information may be stored in Workday at all. If not, keep only the adjustments here and link to the case system"
+  - "Who else can already reach this data, including reporting, integrations and administrators"
+  - How long each part of a case has to be kept

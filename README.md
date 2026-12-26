@@ -50,6 +50,16 @@ Browser → API → permission check → domain rules → evidence check → ans
 
 **Unknown stays unknown.** Amounts that can't be explained are reported as unresolved. The Payroll Detective doesn't guess at tax.
 
+## Extend examples
+
+[extend-examples](extend-examples) holds ten simulated apps that could be built with Workday Extend, each with its data model, screens, approvals and security. There is a separate [PDF of all ten](docs/extend-examples.pdf).
+
+```bash
+uv run python extend-examples/run.py
+```
+
+Then open http://127.0.0.1:8090. With Docker, they start alongside the prototypes.
+
 ## Tests
 
 ```bash
@@ -69,6 +79,7 @@ The first command downloads Workday's public contract so the mock's messages can
 | `src/wdkit` | The consulting toolkit. See [docs/toolkit.md](docs/toolkit.md) |
 | `src/portfolio` | The eight prototypes, API and browser interface |
 | `src/mock_workday` | The simulated tenant and payroll vendor |
+| `extend-examples` | Ten simulated Extend apps and their designs |
 | `config` | Privacy, access, mapping, report and task rules, all editable without code |
 | `docs/contracts.md` | What is a real Workday contract and what is simulated |
 

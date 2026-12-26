@@ -1,0 +1,82 @@
+number: 9
+name: Relocation request
+question: What would this move cost, and who needs to approve it?
+summary: "An employee enters a few details and sees an itemized estimate straight away. Approvals depend on the amount, so small moves stay quick."
+people:
+  - {id: "21006", as: Employee planning a move}
+  - {id: "21005", as: "Their manager, first approver", start: approve}
+  - {id: "21003", as: "HR partner, second approver", start: approve}
+  - {id: "21009", as: "Finance partner, for estimates over $10,000", start: approve}
+reads:
+  - {data: "The worker's current location, manager and job", how: "Workday's worker data, through REST"}
+  - {data: Distance between offices, how: "A small table in the app. A mapping service could replace it"}
+objects:
+  - name: Relocation rate
+    prefix: RAT
+    about: One allowance from the relocation policy. HR can change the amount without changing the app.
+    domain: Relocation Rates
+    fields:
+      - {name: code, type: TEXT, required: true, indexed: true}
+      - {name: item, type: TEXT, required: true}
+      - {name: amount, type: CURRENCY, required: true, min: 0}
+      - {name: basis, type: TEXT, required: true}
+  - name: Relocation request
+    prefix: REL
+    about: One proposed move.
+    domain: Relocation Requests
+    fields:
+      - {name: worker, type: SINGLE_INSTANCE, target: WORKER, required: true}
+      - {name: from_location, type: SINGLE_INSTANCE, target: LOCATION, required: true}
+      - {name: to_location, type: SINGLE_INSTANCE, target: LOCATION, required: true, label: Moving to}
+      - {name: move_date, type: DATE, required: true}
+      - {name: household, type: DECIMAL, required: true, min: 1, max: 10, label: "People moving, including you"}
+      - {name: home, type: TEXT, required: true, choices: [Renting, Own a home, Neither], label: Current home}
+      - {name: temporary_days, type: DECIMAL, required: true, min: 0, max: 60, label: Days of temporary housing}
+      - {name: reason, type: TEXT, required: true, long: true, label: "Why are you moving?"}
+      - {name: estimate, type: CURRENCY, min: 0, note: The sum of the cost lines. Set by the app}
+      - {name: status, type: TEXT}
+  - name: Relocation cost line
+    prefix: LIN
+    about: One line of the estimate, with how it was worked out. Rates are copied, so later changes don't alter an approved request.
+    domain: Relocation Costs
+    fields:
+      - {name: request, type: SINGLE_INSTANCE, target: Relocation request, required: true}
+      - {name: item, type: TEXT, required: true}
+      - {name: basis, type: TEXT, required: true}
+      - {name: amount, type: CURRENCY, required: true, min: 0}
+domains:
+  - {name: Relocation Rates, protects: The policy amounts}
+  - {name: Relocation Requests, protects: "Who is moving, where and why"}
+  - {name: Relocation Costs, protects: The itemized estimate}
+security:
+  - {domain: Relocation Rates, group: Employee As Self, access: view, scope: all}
+  - {domain: Relocation Rates, group: HR Partner, access: modify, scope: all}
+  - {domain: Relocation Requests, group: Employee As Self, access: modify, scope: "self:worker"}
+  - {domain: Relocation Requests, group: Manager, access: view, scope: assigned}
+  - {domain: Relocation Requests, group: HR Partner, access: view, scope: all}
+  - {domain: Relocation Requests, group: Finance Partner, access: view, scope: assigned}
+  - {domain: Relocation Costs, group: Employee As Self, access: modify, scope: "self:request.worker"}
+  - {domain: Relocation Costs, group: Manager, access: view, scope: "reports:request.worker"}
+  - {domain: Relocation Costs, group: HR Partner, access: view, scope: all}
+  - {domain: Relocation Costs, group: Finance Partner, access: view, scope: all}
+screens:
+  - {id: plan, name: Plan a move, for: [Employee As Self], does: "Collects the details, shows the itemized estimate and who will approve it, then sends it"}
+  - {id: approve, name: Requests, for: [Manager, HR Partner, Finance Partner], does: "Shows the move, each cost line and the approval history"}
+  - {id: rates, name: Rates, for: [HR Partner], does: Lets HR change the policy amounts}
+processes:
+  - name: Relocation Request Event
+    object: Relocation request
+    done: Approved
+    declined: Declined
+    steps:
+      - {id: a, type: Initiation, name: Request the move, by: starter}
+      - {id: b, type: Approval, name: Approve the move, by: "manager:worker", status: With manager}
+      - {id: c, type: Approval, name: Check it against policy, by: "group:HR Partner", status: With HR}
+      - {id: d, type: Approval, name: Approve the cost, by: "group:Finance Partner", status: With finance, when: over_limit, when_text: "The estimate is over $10,000"}
+      - {id: e, type: Service, name: Start the move, by: system}
+orchestrations:
+  - {name: Start the move, starts: After the last approval, does: "Sends the move to the relocation vendor and asks HR to start the location change in Workday"}
+confirm:
+  - "All amounts here are invented. Load the client's own policy"
+  - "Relocation money is usually taxable income in the US. The estimate leaves tax out, so finance has to say how it's handled"
+  - Which delivered Workday process should make the actual location change

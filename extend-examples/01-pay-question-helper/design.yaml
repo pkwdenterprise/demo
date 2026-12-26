@@ -1,0 +1,60 @@
+number: 1
+name: Pay question helper
+question: Why is my pay different this time?
+summary: An employee sees what changed between their last two payslips. If something still looks wrong, they send it to payroll with the evidence attached.
+built_from: Payroll Detective
+people:
+  - {id: "21013", as: Employee whose pay fell by $800}
+  - {id: "21006", as: Employee whose pay didn't change}
+  - {id: "21002", as: Payroll specialist who answers, start: queue}
+reads:
+  - {data: The employee's own payroll results for two periods, how: "Workday payroll results, through a report limited to the person signed in"}
+  - {data: "The employee's leave, benefit and pay change events", how: "Workday reports, limited the same way"}
+objects:
+  - name: Pay question
+    prefix: PQ
+    about: One question about one change in pay.
+    domain: Pay Questions
+    fields:
+      - {name: worker, type: SINGLE_INSTANCE, target: WORKER, required: true}
+      - {name: period_before, type: TEXT, required: true, label: Earlier period}
+      - {name: period_after, type: TEXT, required: true, label: Later period}
+      - {name: net_change, type: CURRENCY, required: true, label: Change in net pay}
+      - {name: question, type: TEXT, required: true, long: true, label: "What looks wrong?"}
+      - {name: reply, type: TEXT, long: true, label: Your reply}
+      - {name: status, type: TEXT}
+  - name: Pay question evidence
+    prefix: PQE
+    about: One line the employee chose to attach. Payroll sees only these lines, so nothing is shared by accident.
+    domain: Pay Questions Evidence
+    fields:
+      - {name: question, type: SINGLE_INSTANCE, target: Pay question, required: true}
+      - {name: kind, type: TEXT, required: true}
+      - {name: statement, type: TEXT, required: true, long: true}
+      - {name: records, type: TEXT, note: IDs of the payroll and HR records behind the line}
+domains:
+  - {name: Pay Questions, protects: The question and the reply}
+  - {name: Pay Questions Evidence, protects: The lines attached to a question}
+security:
+  - {domain: Pay Questions, group: Employee As Self, access: modify, scope: "self:worker"}
+  - {domain: Pay Questions, group: Payroll Specialist, access: modify, scope: all}
+  - {domain: Pay Questions Evidence, group: Employee As Self, access: modify, scope: "self:question.worker"}
+  - {domain: Pay Questions Evidence, group: Payroll Specialist, access: view, scope: all}
+screens:
+  - {id: pay, name: My pay, for: [Employee As Self], does: "Explains the change line by line, then lets the employee choose evidence and send a question"}
+  - {id: questions, name: My questions, for: [Employee As Self], does: "Shows each question, its reply and its progress"}
+  - {id: queue, name: Questions to answer, for: [Payroll Specialist], does: "Lists open questions with the attached evidence, and sends the reply"}
+processes:
+  - name: Pay Question Event
+    object: Pay question
+    done: Closed
+    steps:
+      - {id: a, type: Initiation, name: Send the question, by: starter}
+      - {id: b, type: Action, name: Answer it, by: "group:Payroll Specialist", status: With payroll}
+      - {id: c, type: Action, name: Confirm it's answered, by: starter, status: Answered}
+orchestrations:
+  - {name: Notify, starts: When a step is assigned, does: Tells payroll about a new question and the employee about a reply}
+confirm:
+  - "Which payroll provider holds the results. If it isn't Workday, the results have to be loaded or read from that provider"
+  - "Managers have no access here, by design. Confirm that suits the client"
+  - "Workday Help, if the client has it, may be a better home for the questions themselves"
