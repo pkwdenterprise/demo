@@ -11,11 +11,11 @@ personas:
 # scope: all, reports (their reporting line), none
 # Everyone also sees a case that has a step they are asked to approve.
 roles:
-  hr: {scope: all, actions: [cases.view, cases.check, audit.view, checks.view, demo.reset, approve.account]}
-  it: {scope: all, actions: [cases.view, cases.check, audit.view, checks.view, demo.reset, approve.account, approve.access.staff, approve.access.building]}
-  payroll_owner: {scope: reports, actions: [cases.view, answer.leaving, propose.account, approve.access.payroll]}
-  ledger_owner: {scope: reports, actions: [cases.view, answer.leaving, propose.account, approve.access.ledger]}
-  crm_owner: {scope: reports, actions: [cases.view, answer.leaving, propose.account, approve.access.crm]}
+  hr: {scope: all, actions: [chat.ask, cases.view, cases.check, audit.view, checks.view, demo.reset, approve.account]}
+  it: {scope: all, actions: [chat.ask, cases.view, cases.check, audit.view, checks.view, demo.reset, approve.account, approve.access.staff, approve.access.building]}
+  payroll_owner: {scope: reports, actions: [chat.ask, cases.view, answer.leaving, propose.account, approve.access.payroll]}
+  ledger_owner: {scope: reports, actions: [chat.ask, cases.view, answer.leaving, propose.account, approve.access.ledger]}
+  crm_owner: {scope: reports, actions: [chat.ask, cases.view, answer.leaving, propose.account, approve.access.crm]}
   employee: {scope: none, actions: []}
   appliance:
     scope: none

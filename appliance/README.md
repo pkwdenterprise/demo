@@ -28,7 +28,13 @@ cd appliance
 ./demo.sh --standin
 ```
 
-Then open http://localhost:8080 (the appliance), http://localhost:8081 (mock Workday, playing HR) and http://localhost:8082 (simulated ServiceNow, playing IT). `./demo.sh --stop` stops it and deletes its data.
+To type questions as well, add `--chat`. It downloads an AI model of 2.5 GB the first time, and needs about 8 GB of free memory and 20 GB of disk:
+
+```bash
+./demo.sh --standin --chat
+```
+
+Then open http://localhost:8080 (the appliance), http://localhost:8081 (mock Workday, playing HR) and http://localhost:8082 (simulated ServiceNow, playing IT). `./demo.sh --stop` stops it and deletes its data, but keeps the downloaded model.
 
 ### With a ServiceNow developer instance
 
@@ -67,7 +73,28 @@ Choose who you are at the top right. The appliance checks Workday every 15 secon
 2. Lena, the manager, is asked whether Priya has left. If so, closing the accounts still needs a second person, Morgan or Riley.
 3. When the ticket closes, the appliance checks that the account is off and has no access left.
 
-To begin again, run `./demo.sh --stop` and start it as before. With a real instance, run `setup` again first.
+To begin again, start it again: every start of `./demo.sh` clears the last run, including the log. With a real instance, run `setup` again first. If the demo has been asleep, for example in a stopped codespace, start it again too.
+
+## Ask
+
+The panel beside the cases answers questions from Workday or ServiceNow. Choose which at the top of the panel.
+
+| Workday | ServiceNow |
+| --- | --- |
+| Who starts next week? | What access does Tom have? |
+| Whose contract has ended? | Who has payroll access? |
+| Who reports to Lena? | Is anything outstanding for Maya? |
+
+- The model only turns a question into one of nine fixed lookups. The core checks the choice, runs it with your permissions and writes the answer from the records, so the model can't invent one. It can pick the wrong lookup, so each answer says what was looked up.
+- It sees codes in place of names, and never sees a record.
+- It can't change anything. Ask it to, and it points you to the cases.
+- Each question stands alone. It doesn't remember the one before.
+- The log keeps the lookup, but not the words you typed.
+- The suggestions work without a model.
+
+The model runs in Ollama on the core's private network, so it can't reach the internet either. A separate container downloads it first, then exits. `models.env` lists the models and holds each to one version. To use another, set `CHAT_MODEL` in `.env`, then score it on 30 sample questions with `tests/score_model.py`. The default, `qwen3:4b`, picks the right lookup for 29. On four processor cores it took 3 to 7 seconds a question, after about 13 for the first.
+
+With an NVIDIA graphics card and its container toolkit, `./demo.sh --standin --gpu` uses a larger model. That hasn't been tested yet.
 
 ## Ground rules
 
@@ -81,7 +108,7 @@ The **Ground rules** page tests these live. `tests/isolation.sh` tests the first
 - Each person sees their own reporting line, and the cases they are asked to approve.
 - Every decision, ticket and refusal is in a log that shows if it was changed.
 
-Fixed rules make every decision. An AI model is optional and only words the explanations. It sees codes in place of names, and an answer that doesn't match the evidence is thrown away. To use one, run any model with an OpenAI-compatible API on the `core` network and set `WDKIT_LLM_BASE_URL` and `WDKIT_LLM_MODEL` in `.env`.
+Fixed rules make every decision. The case explanations are also written by rules. A model can reword them, separately from the chat: it sees codes in place of names, and an answer that doesn't match the evidence is thrown away. To turn that on, run any model with an OpenAI-compatible API on the `core` network and set `WDKIT_LLM_BASE_URL` and `WDKIT_LLM_MODEL` in `.env`.
 
 ## The mock Workday
 
@@ -99,7 +126,7 @@ The tests check its messages against Workday's published schemas. The schemas ar
 ```bash
 uv sync
 uv run pytest
-./demo.sh --standin && ./tests/isolation.sh
+./demo.sh --standin && ./tests/isolation.sh   # add --chat to test the model's isolation too
 ```
 
 ## What this demo doesn't show

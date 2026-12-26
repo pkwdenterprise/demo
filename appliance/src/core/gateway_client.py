@@ -1,4 +1,4 @@
-"""The core's only way out. It can ask for these five things and nothing else."""
+"""The core's only way out. It can ask for these seven things and nothing else."""
 import httpx
 
 
@@ -31,6 +31,12 @@ class Gateway:
 
     def access(self, worker_id: str) -> dict:
         return self._call("GET", f"/access/{worker_id}")
+
+    def members(self, group: str) -> list[str]:
+        return self._call("GET", f"/groups/{group}/members")
+
+    def tickets(self) -> list[dict]:
+        return self._call("GET", "/requests")
 
     def ticket(self, request_id: str) -> dict:
         return self._call("GET", f"/requests/{request_id}")

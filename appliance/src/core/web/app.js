@@ -79,6 +79,36 @@ const pages = {
         entries.map((r) => h("tr", {}, [r.at.slice(0, 19).replace("T", " "), r.actor, r.action, r.outcome, r.detail === "{}" ? "" : r.detail].map((t) => h("td", {}, t))))))];
   },
 };
+// ---- chat ----
+let source = "workday", talk = [], asking = false;
+const SOURCES = { workday: "Workday", servicenow: "ServiceNow" };
+async function ask(text, body) {
+  if (asking) return;
+  const entry = { person: me, source, text }, started = me;
+  asking = true; talk.push(entry); drawChat();
+  try { entry.reply = await api("/chat", { source, ...body }); } catch (err) { entry.reply = { answer: err.message, rows: [] }; }
+  asking = false;
+  if (started === me) drawChat(true);
+}
+function drawChat(focus) {
+  const box = $("chat"), chat = session && session.can.includes("chat.ask") && session.chat;
+  box.hidden = !chat;
+  if (!chat) return;
+  const draft = box.querySelector("input")?.value || "";
+  const log = h("div", { id: "talk", role: "log", tabindex: "0", "aria-label": "Answers" }, talk.length ? talk.map((t) => [
+    h("p", { class: "asked" }, t.text, " ", h("span", { class: "tag" }, SOURCES[t.source])),
+    t.reply ? [h("p", {}, t.reply.answer), t.reply.rows.map((r) => h("div", { class: "found" }, r.case ? h("a", { href: "#case/" + r.case }, r.title) : r.title, h("div", { class: "small soft" }, r.detail || ""))),
+      t.reply.lookup && h("p", { class: "small soft" }, `Looked up in ${SOURCES[t.source]}: ${t.reply.lookup}.`)] : h("p", { class: "soft" }, "Looking it up. The first question can take a few minutes while the model loads.")]).flat(3)
+    : h("p", { class: "soft" }, "Ask about people in Workday, or about access and the appliance's tickets in ServiceNow. The chat can only look things up."));
+  const input = h("input", { "aria-label": "Your question", maxlength: "300", placeholder: chat.model ? `Ask ${SOURCES[source]}` : "Start with --chat to type questions", ...(chat.model ? {} : { disabled: "" }) });
+  input.value = draft;
+  box.replaceChildren(h("div", { class: "row between" }, h("h2", {}, "Ask"), h("div", { class: "row" }, Object.entries(SOURCES).map(([k, label]) => h("button", { "aria-pressed": String(k === source), onclick: () => { source = k; drawChat(); } }, label)))),
+    log, h("div", { class: "row" }, chat.suggestions[source].map((s, i) => h("button", { class: "small", onclick: () => ask(s, { suggestion: i }) }, s))),
+    h("form", { onsubmit: (e) => { e.preventDefault(); const text = input.value.trim(); if (!text || asking) return; input.value = ""; ask(text, { question: text }); } }, input, h("button", { class: "main", ...(chat.model ? {} : { disabled: "" }) }, "Ask")),
+    h("p", { class: "small soft" }, chat.model ? `${chat.model} runs inside the appliance. It only picks the lookup.` : "The suggestions work without a model."));
+  log.scrollTop = log.scrollHeight;
+  if (focus && chat.model) input.focus();
+}
 let turn = 0;
 async function show() {
   const mine = ++turn, [name, id] = (location.hash.slice(1) || "cases").split("/");
@@ -90,6 +120,7 @@ async function show() {
   if (mine !== turn) return;
   const links = [["cases", "Cases", "cases.view"], ["rules", "Ground rules", "checks.view"], ["log", "Log", "audit.view"]].filter(([, , need]) => session && session.can.includes(need));
   $("nav").replaceChildren(...links.map(([k, label]) => h("a", { href: "#" + k, "aria-current": k === name || (k === "cases" && name === "case") ? "page" : null }, label)));
+  if ($("chat").hidden || !$("chat").contains(document.activeElement)) drawChat();
   $("main").replaceChildren(...content.flat(2).filter(Boolean));
 }
 (async () => {
@@ -97,7 +128,7 @@ async function show() {
   me = sessionStorage.getItem("who") || people[0].id;
   $("who").append(...people.map((p) => h("option", { value: p.id }, `${p.name}, ${p.title}`)));
   $("who").value = me;
-  $("who").addEventListener("change", (e) => { me = e.target.value; sessionStorage.setItem("who", me); location.hash === "#cases" ? show() : (location.hash = "#cases"); });
+  $("who").addEventListener("change", (e) => { me = e.target.value; talk = []; $("chat").hidden = true; $("chat").replaceChildren(); $("main").replaceChildren(); sessionStorage.setItem("who", me); location.hash === "#cases" ? show() : (location.hash = "#cases"); });
   addEventListener("hashchange", () => { show(); $("main").focus(); });
   show();
 })();

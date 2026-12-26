@@ -1,0 +1,49 @@
+# Added by ./demo.sh --chat. The model runs on the "core" network, so it has no internet access either.
+# A separate container downloads the model first, then exits. The files stay in their own volume, which --stop keeps.
+x-ollama: &ollama
+  image: ollama/ollama:0.40.26
+  environment: &settings
+    HOME: /tmp
+    OLLAMA_MODELS: /models
+    CHAT_MODEL: ${CHAT_MODEL:?}
+
+services:
+  model-download:
+    <<: *ollama
+    networks: [outside]
+    volumes: ["models:/models", "./model-download.sh:/model-download.sh:ro"]
+    entrypoint: ["/bin/sh", "/model-download.sh"]
+    environment:
+      <<: *settings
+      CHAT_MODEL_DIGEST: ${CHAT_MODEL_DIGEST:-}
+
+  model:
+    <<: *ollama
+    networks: [core]
+    volumes: ["models:/models:ro"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      <<: *settings
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_NOPRUNE: "1"  # the model files are read-only here
+      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_CONTEXT_LENGTH: "4096"
+    depends_on:
+      model-download: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD-SHELL", "ollama show \"$$CHAT_MODEL\" > /dev/null"]
+      interval: 3s
+      retries: 40
+
+  core:
+    environment:
+      CHAT_MODEL_URL: http://model:11434/v1
+      CHAT_MODEL: ${CHAT_MODEL:?}
+    depends_on:
+      model: {condition: service_healthy}
+
+volumes:
+  models: {external: true, name: appliance-models}

@@ -13,7 +13,7 @@ import yaml
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from wdkit import signin
 from wdkit.approvals import Conflict
 from wdkit.authz import Denied, Principal
@@ -22,6 +22,7 @@ from wdkit.llm import ChatModel
 from wdkit.store import Store, load_key
 
 from . import checks
+from .chat import SUGGESTIONS, Chat, Choice, Source
 from .engine import Engine
 from .explain import explain
 from .gateway_client import Gateway, GatewayError
@@ -38,6 +39,18 @@ class Answer(BaseModel):
     has_left: bool
 
 
+class Question(BaseModel):
+    source: Source
+    question: str | None = Field(default=None, min_length=1, max_length=300)
+    suggestion: int | None = Field(default=None, ge=0, le=9)
+
+
+def chat_model() -> ChatModel | None:
+    """The chat has its own setting, so that a slow local model never holds up the case pages."""
+    url, name = os.environ.get("CHAT_MODEL_URL"), os.environ.get("CHAT_MODEL")
+    return ChatModel(url, name, http=httpx.Client(timeout=300, trust_env=False)) if url and name else None
+
+
 def build() -> Engine:
     if not (token := os.environ.get("GATEWAY_TOKEN")):
         raise RuntimeError("The core needs GATEWAY_TOKEN.")
@@ -47,7 +60,7 @@ def build() -> Engine:
     return Engine(Store(DATA / "appliance.db", key), gateway, yaml.safe_load((CONFIG / "access.yaml").read_text()))
 
 
-def create_app(engine: Engine | None = None, model: ChatModel | None = None, reach=checks.reachable) -> FastAPI:
+def create_app(engine: Engine | None = None, model: ChatModel | None = None, reach=checks.reachable, chat: ChatModel | None = None) -> FastAPI:
     auth, every = signin.DemoSignIn(), int(os.environ.get("CHECK_SECONDS", "0"))
     listed = {f for f, rule in yaml.safe_load((CONFIG / "fields.yaml").read_text())["datasets"]["worker"].items() if rule != "drop"}
 
@@ -76,6 +89,7 @@ def create_app(engine: Engine | None = None, model: ChatModel | None = None, rea
     async def lifespan(app: FastAPI):
         app.state.engine = engine or build()
         app.state.explainer = Explainer(model or (ChatModel.from_env() if engine is None else None))
+        app.state.chat = Chat(app.state.engine, chat or chat_model())
         task = asyncio.create_task(keep_checking(app.state.engine)) if every else None
         yield
         if task:
@@ -141,7 +155,8 @@ def create_app(engine: Engine | None = None, model: ChatModel | None = None, rea
     def session(request: Request, who: Principal = allowed(), e: Engine = E):
         model = request.app.state.explainer.model
         return {"name": who.name, "can": e.policy.roles[who.role]["actions"], "connections": e.meta("connections"), "fields": e.meta("fields"),
-                "last_check": e.meta("last_check"), "model": model.name if model else None}
+                "last_check": e.meta("last_check"), "model": model.name if model else None,
+                "chat": {"model": c.name if (c := request.app.state.chat.model) else None, "suggestions": {k: [s[0] for s in v] for k, v in SUGGESTIONS.items()}}}
 
     @app.get("/api/cases")
     def cases(who: Principal = allowed("cases.view"), e: Engine = E):
@@ -168,6 +183,18 @@ def create_app(engine: Engine | None = None, model: ChatModel | None = None, rea
             e.audit.record(who.id, "decide", "denied", approval=approval_id, reason=exc.reason)
             raise
         return {"ok": True}
+
+    @app.post("/api/chat")
+    def ask(body: Question, request: Request, who: Principal = allowed("chat.ask"), e: Engine = E):
+        chat = request.app.state.chat
+        if body.suggestion is not None:
+            if body.suggestion >= len(SUGGESTIONS[body.source]):
+                raise KeyError("suggestion")
+            _, lookup, args = SUGGESTIONS[body.source][body.suggestion]
+            return chat.run(who, body.source, Choice(lookup=lookup, **args))
+        if not body.question or not chat.model:
+            raise Conflict("Typed questions need the chat model. Start the demo with --chat, or use a suggestion.")
+        return chat.ask(who, body.source, body.question)
 
     @app.post("/api/check")
     def check(who: Principal = allowed("cases.check"), e: Engine = E):

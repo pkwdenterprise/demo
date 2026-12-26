@@ -22,4 +22,11 @@ expect no  "the core holds no Workday or ServiceNow login" inside core sh -c 'en
 expect no  "the core publishes no port"                sh -c 'docker compose port core 8080 | grep -E ":[1-9]"'
 expect no  "the core can't change its own program"     inside core touch /app/appliance/src/x
 expect no  "the stored data can't be read without the key" inside core python -c "import sqlite3; sqlite3.connect('/app/appliance/data/appliance.db').execute('select count(*) from sqlite_master')"
+if docker compose ps --services 2>/dev/null | grep -qx model; then  # only with --chat
+  try='bash -c'
+  expect yes "the model can reach the core" inside model $try 'exec 3<>/dev/tcp/core/8080'
+  expect no  "the model can't reach the internet"       inside model timeout 5 $try 'exec 3<>/dev/tcp/1.1.1.1/443'
+  expect no  "the model can't reach Workday"            inside model timeout 5 $try 'exec 3<>/dev/tcp/mock-workday/8081'
+  expect no  "the model can't change its own files"     inside model touch /models/x
+fi
 exit $failed
