@@ -1,0 +1,76 @@
+#!/bin/bash
+# Runs once, when the machine is created. It sets up a service that starts the demo now and each time the machine wakes.
+set -euo pipefail
+exec > >(tee -a /var/log/appliance.log) 2>&1
+echo "Setting up"
+
+# Docker and the graphics driver come with the image. These add what the demo also needs.
+dnf install -y -q git
+compose_version=$(docker compose version --short 2>/dev/null || true)
+if ! grep -qE '^v?([3-9]|2\.(2[4-9]|[3-9][0-9]))' <<< "$compose_version" || ! docker buildx version > /dev/null 2>&1; then
+  # Docker's own packages, signed with Docker's key.
+  cat > /etc/yum.repos.d/docker-plugins.repo <<'REPO'
+[docker-plugins]
+name=Docker plugins
+baseurl=https://download.docker.com/linux/rhel/9/$basearch/stable
+enabled=0
+gpgcheck=1
+gpgkey=https://download.docker.com/linux/rhel/gpg
+REPO
+  dnf install -y -q --enablerepo=docker-plugins docker-compose-plugin docker-buildx-plugin
+fi
+
+git clone -q ${repository} /opt/appliance
+git -C /opt/appliance checkout -q ${revision}
+
+cat > /usr/local/sbin/appliance-start <<'SCRIPT'
+#!/bin/bash
+set -euo pipefail
+cd /opt/appliance/appliance
+umask 077
+set_value() { grep -v "^$1=" .env > .env.new || true; printf '%s=%s\n' "$1" "$2" >> .env.new; mv .env.new .env; }
+options=(--gpu)
+if [ ! -f .env ]; then
+  token=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
+  cp .env.example .env
+  set_value GATEWAY_TOKEN "$token"
+fi
+set_value CHAT_MODEL '${chat_model}'
+%{ if servicenow_url == "" ~}
+options+=(--standin)
+%{ else ~}
+if ! password=$(aws ssm get-parameter --region ${region} --name '${secret_name}' --with-decryption --query Parameter.Value --output text); then
+  echo "Put the ServiceNow password in Parameter Store as ${secret_name}, then run: ./cloud.sh sleep, ./cloud.sh wake"
+  exit 1
+fi
+case "$password" in *"'"*) echo "The ServiceNow password can't contain a single quote."; exit 1 ;; esac
+set_value SERVICENOW_URL '${servicenow_url}'
+set_value SERVICENOW_USERNAME '${servicenow_username}'
+set_value SERVICENOW_PASSWORD "'$password'"
+%{ endif ~}
+./demo.sh "$${options[@]}"
+echo "Ready"
+SCRIPT
+chmod 700 /usr/local/sbin/appliance-start
+
+cat > /etc/systemd/system/appliance.service <<'UNIT'
+[Unit]
+Description=Private AI Appliance demo
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=HOME=/root
+ExecStart=/usr/local/sbin/appliance-start
+StandardOutput=append:/var/log/appliance.log
+StandardError=append:/var/log/appliance.log
+TimeoutStartSec=3600
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now docker
+systemctl enable appliance
+systemctl start --no-block appliance

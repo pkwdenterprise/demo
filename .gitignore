@@ -8,3 +8,7 @@ __pycache__/
 !/workday-portfolio/contracts/official/README.md
 /appliance/data/
 /appliance/.env
+/appliance/terraform/.terraform/
+/appliance/terraform/*.tfstate*
+/appliance/terraform/*.tfvars
+/appliance/terraform/*.tfplan

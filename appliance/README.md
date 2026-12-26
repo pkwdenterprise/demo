@@ -138,7 +138,11 @@ uv run pytest
 - The gateway connects only to its two configured addresses, but Docker doesn't block it from others. A deployment should do that at the network edge.
 - Without `WDKIT_DB_KEY`, the encryption key is stored next to the data.
 
-## Moving to a VPC
+## On AWS
+
+[terraform](terraform) creates one AWS machine with a graphics card for this demo, and stops it every night.
+
+## Moving to a customer's VPC
 
 Each part is a container set up through environment variables, so the layout carries over:
 
