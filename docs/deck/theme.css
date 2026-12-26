@@ -35,10 +35,8 @@ section.night footer { color: var(--mist); }
 /* Layout blocks */
 .title { display: flex; flex-direction: column; gap: 40px; width: 1560px; }
 .split { display: flex; gap: 96px; align-items: flex-start; }
-.split.status { gap: 64px; }
 .col, .wide { flex: 1; display: flex; flex-direction: column; gap: 28px; }
 .wide { flex: 1.35; }
-.status .col { gap: 12px; }
 .cards { display: flex; gap: 32px; }
 .card { flex: 1; box-sizing: border-box; background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 40px; display: flex; flex-direction: column; gap: 20px; }
 section.night .card { background: #1D3850; border-color: #3B5872; }
@@ -65,9 +63,9 @@ section.people th:nth-child(3) { width: 45%; }
 section.risks th:nth-child(1) { width: 40%; }
 section.risks th:nth-child(2) { width: 60%; }
 section.uses th:nth-child(1) { width: 22%; }
-section.uses th:nth-child(3) { width: 24%; }
+section.uses th:nth-child(2) { width: 78%; }
 section.rules th:nth-child(1) { width: 32%; }
-section.rules th:nth-child(3) { width: 14%; }
+section.rules th:nth-child(2) { width: 68%; }
 section.checklist th:nth-child(1) { width: 46%; }
 section.toolkit th:nth-child(1) { width: 42%; }
 section.toolkit th:nth-child(2) { width: 58%; }

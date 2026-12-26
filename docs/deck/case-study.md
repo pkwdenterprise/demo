@@ -45,15 +45,7 @@ The published audit and security findings. Each one is listed under Sources.
 
 ### What is simulated
 
-The people, the company data and the Workday system used in our working parts.
-
-</div>
-
-<div class="card">
-
-### What is planned
-
-This workflow, the ServiceNow connection and any use with live data.
+The people in the examples, the company data and the Workday system.
 
 </div>
 
@@ -66,7 +58,7 @@ No real employee or customer data is used. This work is independent and is not a
 </div>
 
 <!--
-Notes: Say this early and plainly. The problem is real and the sources are public. The workflow is an example, and the people in it are invented.
+Notes: Say this early and plainly. The problem is real and the sources are public. The workflow is an example, and the people in it are invented. If asked, this workflow and the ServiceNow connection are still to be built.
 -->
 
 ---

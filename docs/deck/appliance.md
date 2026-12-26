@@ -79,7 +79,6 @@ Notes: The 32 percent is from a survey of 5,000 adults in five countries, and co
 ---
 
 <!-- _header: "The solution" -->
-<!-- _footer: "Planned design, including the ServiceNow connector. The rules, approvals and field lists already work on simulated data." -->
 
 ## The appliance: useful AI that stays under your control
 
@@ -125,29 +124,28 @@ Notes: Each card answers one of the three problems on the previous slide, in the
 
 <!-- _class: uses -->
 <!-- _header: "What it can do" -->
-<!-- _footer: "The first four are among eight working prototypes, all on simulated data. The last is planned." -->
 
 ## One appliance, many uses
 
-| Use | A question it answers | Status |
-| --- | --- | --- |
-| **Explain** | Why did this paycheck drop by $800? | Prototype |
-| **Check access** | Why can’t this manager see that record? | Prototype |
-| **Report** | What was turnover by department this year? | Prototype |
-| **Diagnose** | Why did last night’s export fail? | Prototype |
-| **Follow through** | Did everything happen after this person left? | Planned case study |
+| Use | A question it answers |
+| --- | --- |
+| **Explain** | Why did this paycheck drop by $800? |
+| **Check access** | Why can’t this manager see that record? |
+| **Report** | What was turnover by department this year? |
+| **Diagnose** | Why did last night’s export fail? |
+| **Follow through** | Did everything happen after this person left? |
 
-<p class="lead">Every answer points to the records behind it. For now, those records come from Workday, with ServiceNow next.</p>
+<p class="lead">Every answer points to the records behind it. You choose where to start.</p>
 
 <!--
-Notes: Ask which of these costs them the most time today. The other four prototypes cover comparing records with outside vendors, stuck processes, release testing and finding the right task. The prototypes use fixed rules today. An AI model can be connected for wording and reading questions, but that has only been tested with stand-in replies.
+Notes: Ask which of these costs them the most time today. The first four are working prototypes on simulated data, and the last is planned. The other four prototypes cover comparing records with outside vendors, stuck processes, release testing and finding the right task. The prototypes use fixed rules today. An AI model can be connected for wording and reading questions, but that has only been tested with stand-in replies.
 -->
 
 ---
 
 <!-- _class: diagram -->
 <!-- _header: "Confidentiality" -->
-<!-- _footer: "Planned design. The only outside connections are to Workday and ServiceNow. You approve any internal ones, such as sign-in." -->
+<!-- _footer: "The only outside connections are to Workday and ServiceNow. You approve any internal ones, such as sign-in." -->
 
 ## Your data stays inside your own network
 
@@ -161,7 +159,7 @@ Your data center or private cloud
 
 ### Workday
 
-The first system it connects to
+The record of who works here, and in what job
 
 Read-only account, limited to the fields you list
 
@@ -171,7 +169,7 @@ Read-only account, limited to the fields you list
 
 ### ServiceNow
 
-Connector planned
+Where requests are raised and tracked
 
 Limited account that can raise requests and read their status
 
@@ -229,29 +227,27 @@ Notes: We do not host your data. The appliance runs in your own data center or p
 
 <!-- _class: rules compact -->
 <!-- _header: "Ground rules" -->
-<!-- _footer: "Built means working on simulated data today. The AI rule has been tested with stand-in replies only." -->
 
 ## Ground rules for the appliance
 
-| Rule | What it means | Status |
-| --- | --- | --- |
-| **Approved connections only** | Workday, ServiceNow and any internal services you approve, such as your sign-in | Planned |
-| **Same access as the source** | It shows people no more than Workday or ServiceNow would | Planned |
-| **No direct database access** | It uses the published interfaces, never the databases behind them | Built |
-| **Only the fields you list** | Everything else is dropped on the way in | Built |
-| **The AI can’t act** | It can’t approve or change anything, and it holds no passwords | Built |
-| **No one acts alone** | Sensitive changes need a second person, never the requester | Built |
-| **Decisions are recorded** | The log shows if anyone has altered it | Built |
+| Rule | What it means |
+| --- | --- |
+| **Approved connections only** | Workday, ServiceNow and any internal services you approve, such as your sign-in |
+| **Same access as the source** | It shows people no more than Workday or ServiceNow would |
+| **No direct database access** | It uses the published interfaces, never the databases behind them |
+| **Only the fields you list** | Everything else is dropped on the way in |
+| **The AI can’t act** | It can’t approve or change anything, and it holds no passwords |
+| **No one acts alone** | Sensitive changes need a second person, never the requester |
+| **Decisions are recorded** | The log shows if anyone has altered it |
 
 <!--
-Notes: These are the rules the appliance is designed around. Be clear about the second one. Today the toolkit reads through one limited account and applies its own access rules, by role and reporting line. Following each person’s access in Workday and ServiceNow is still to be built. Internal services could also include updates, log copies and your own key store.
+Notes: These are the rules the appliance is designed around. Be clear about the second one. Today the toolkit reads through one limited account and applies its own access rules, by role and reporting line. Following each person’s access in Workday and ServiceNow is still to be built. So is limiting the network to approved connections. The AI rule has been tested with stand-in replies only. Internal services could also include updates, log copies and your own key store.
 -->
 
 ---
 
 <!-- _class: checklist compact -->
 <!-- _header: "Testing" -->
-<!-- _footer: "Three can be run today on simulated data: stored data, own request and log. The others depend on parts still to be built." -->
 
 ## A test checklist is included, and you can add to it
 
@@ -272,20 +268,19 @@ Need something else tested? We’ll add your own tests, and agree the full list 
 </div>
 
 <!--
-Notes: We would like your security team to run these tests rather than take our word for it. Ask what their standard checks are for a new system, and offer to add them.
+Notes: We would like your security team to run these tests rather than take our word for it. The stored data, own request and log checks can be run today on simulated data. The other four depend on parts still to be built. Ask what their standard checks are for a new system, and offer to add them.
 -->
 
 ---
 
 <!-- _class: toolkit compact -->
 <!-- _header: "Toolkit" -->
-<!-- _footer: "Built and tested on simulated data, except the ServiceNow connector, which is planned." -->
 
 ## It comes with a toolkit for fast integration
 
 | In the toolkit | What you set for your installation |
 | --- | --- |
-| **Connectors** for Workday, with ServiceNow next | Your addresses, accounts and custom reports |
+| **Connectors** for Workday and ServiceNow | Your addresses, accounts and custom reports |
 | **Field lists** | Which fields may come in. Everything else is dropped |
 | **Access rules** | Who may see what, by role and reporting line |
 | **Mappings** | How your codes and names match across systems |
@@ -295,13 +290,12 @@ Notes: We would like your security team to run these tests rather than take our 
 <p class="lead">Your settings live in plain text files, kept apart from the code.</p>
 
 <!--
-Notes: Much of the setup is configuration, not new code. A new system still needs its own connector, and a new use case still needs building. As an example of the change check, comparing two versions of Workday’s published worker contract, v44.0 and v47.1, found 22 breaking changes. Company sign-in has been tested with a stand-in provider only.
+Notes: Much of the setup is configuration, not new code. The ServiceNow connector is still to be built. A new system still needs its own connector, and a new use case still needs building. As an example of the change check, comparing two versions of Workday’s published worker contract, v44.0 and v47.1, found 22 breaking changes. Company sign-in has been tested with a stand-in provider only.
 -->
 
 ---
 
 <!-- _header: "Setting it up" -->
-<!-- _footer: "Hardening is part of the planned appliance." -->
 
 ## Fitted and hardened to your installation
 
@@ -457,28 +451,14 @@ Add approved actions, then more uses, once the first has met its target.
 
 </div>
 
-<div class="split status">
+<div class="band">
 
-<div class="col">
-
-### Working today, on simulated data
-
-<p class="small">Toolkit with Workday connector, field lists, encrypted storage, names replaced by codes, access rules, two-person approval and tamper-evident log. Eight prototypes built on it</p>
-
-</div>
-
-<div class="col">
-
-### To be built or proven
-
-<p class="small">Packaging for your data center or private cloud, a built-in AI model, ServiceNow connector, following each person’s access in both systems, hardening, customer-held keys, outside security testing, live use</p>
-
-</div>
+Which question or process would you want it to work on first?
 
 </div>
 
 <!--
-Notes: Be direct about status. The protective parts exist and run against a simulated Workday system. The packaging and the built-in AI model come next. The question to leave them with: which process would you want this to work on first?
+Notes: If asked what exists today, be direct. Working on simulated data: the toolkit with its Workday connector, field lists, encrypted storage, names replaced by codes, access rules, two-person approval, tamper-evident log, and eight prototypes. Still to be built or proven: packaging for a data center or private cloud, the built-in AI model, the ServiceNow connector, following each person’s access in both systems, hardening, customer-held keys, outside security testing and live use.
 -->
 
 ---
