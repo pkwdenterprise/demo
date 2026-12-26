@@ -16,9 +16,9 @@ Security and architecture belong in the appliance deck only, so there is one pla
 Build both PDFs from the top of the repository:
 
 ```bash
-uv run python scripts/build_decks.py
+./scripts/build_decks.sh
 ```
 
-Add `appliance` or `case-study` to build only one. You need Node.js, Chrome, Edge or Firefox, and an internet connection for the fonts. To add a deck, put its Markdown file here and list it in `DECKS` in the script.
+You need Node.js, Chrome, Edge or Firefox, and an internet connection for the fonts. On Windows, run it in Git Bash or WSL. To add a deck, put its Markdown file here and add a `build` line to the script.
 
 Text that doesn't fit on a slide is cut off without a warning, so look through the PDF after adding lines.
