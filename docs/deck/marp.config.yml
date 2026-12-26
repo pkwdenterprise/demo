@@ -1,4 +1,4 @@
-# Builds docs/workday-servicenow-deck.pdf from deck.md and theme.css.
+# Build settings for the decks in this folder.
 html: true
 themeSet: ./theme.css
 pdf: true

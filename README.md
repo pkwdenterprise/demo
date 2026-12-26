@@ -60,7 +60,14 @@ uv run python extend-examples/run.py
 
 Then open http://127.0.0.1:8090. With Docker, they start alongside the prototypes.
 
-A [16-slide deck](docs/workday-servicenow-deck.pdf) covers an idea for joiners, movers and leavers across Workday and ServiceNow. It is a demonstration only: the ServiceNow side is planned, not built. The deck is written in [Markdown](docs/deck), and the PDF is built from it.
+## Secure AI appliance
+
+Two decks describe a custom, secure AI appliance that would run in a customer's own cloud account, set up with the toolkit in this repository. Both are demonstrations: the packaged appliance and the ServiceNow side are planned, not built.
+
+- [The appliance](docs/appliance-deck.pdf): the problem, the solution, security, the toolkit and next steps
+- [Case study](docs/case-study-joiners-movers-leavers.pdf): one use of it, for joiners, movers and leavers across Workday and ServiceNow
+
+The decks are written in [Markdown](docs/deck), and the PDFs are built from it.
 
 ## Tests
 
