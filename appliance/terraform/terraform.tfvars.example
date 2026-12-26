@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars, which git ignores. No passwords or keys go in here.
+budget_email = "you@example.com"
+
+# region    = "us-east-1"
+# stop_at   = "20:00"
+# timezone  = "America/New_York"
+
+# To use a real ServiceNow developer instance:
+# servicenow_url      = "https://dev123456.service-now.com"
+# servicenow_username = "appliance.demo"
