@@ -9,7 +9,16 @@ header label { margin-left: auto; color: var(--soft); }
 nav { display: flex; gap: 4px; }
 nav a { padding: 5px 10px; border-radius: 6px; color: inherit; text-decoration: none; }
 nav a[aria-current] { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 6px; }
-main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; outline: none; }
+#page { display: flex; justify-content: center; align-items: flex-start; max-width: 1440px; margin: 0 auto; }
+main { flex: 1; min-width: 0; max-width: 1040px; padding: 24px 16px 64px; outline: none; }
+aside { width: 380px; flex: none; position: sticky; top: 0; height: calc(100vh - 56px); padding: 24px 16px 16px 0; display: flex; flex-direction: column; gap: 10px; } aside[hidden] { display: none; }
+aside h2 { margin: 0; } aside .row { gap: 6px; }
+#talk { flex: 1; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-wrap: anywhere; }
+.asked { margin: 14px 0 6px; font-weight: 600; } .asked:first-child { margin-top: 0; }
+.found { padding: 6px 0; border-top: 1px solid var(--line); }
+aside form { display: flex; gap: 6px; } aside input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+@media (max-width: 960px) { #page { flex-direction: column; align-items: stretch; } main { max-width: none; padding-bottom: 16px; } aside { position: static; width: auto; height: auto; padding: 0 16px 48px; } #talk { min-height: 120px; max-height: 60vh; } }
 h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 0 0 8px; } p { margin: 0 0 8px; } ul { margin: 0; padding: 0; list-style: none; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 16px; overflow-x: auto; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .between { justify-content: space-between; }

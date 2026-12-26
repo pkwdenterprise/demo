@@ -48,6 +48,8 @@ jobs:
         run: uv run wdkit contracts-fetch && uv run wdkit contracts-fetch --service Staffing
         continue-on-error: true  # contract tests are skipped if Workday's site is unavailable
       - run: uv run pytest -q -rs
+      - name: The chat's containers are set up correctly
+        run: CHAT_MODEL=x GATEWAY_TOKEN=x docker compose -f compose.yaml -f compose.standin.yaml -f compose.chat.yaml -f compose.gpu.yaml config --quiet
       - run: ./demo.sh --standin
       - run: ./tests/isolation.sh
       - if: failure()

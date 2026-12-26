@@ -1,0 +1,7 @@
+# Added by ./demo.sh --gpu. Needs an NVIDIA graphics card and the NVIDIA Container Toolkit.
+services:
+  model:
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: all, capabilities: [gpu]}]

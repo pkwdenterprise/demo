@@ -24,8 +24,11 @@ class ChatModel:
         url, model = os.environ.get("WDKIT_LLM_BASE_URL"), os.environ.get("WDKIT_LLM_MODEL")
         return cls(url, model, os.environ.get("WDKIT_LLM_API_KEY", "")) if url and model else None
 
-    def json(self, system: str, user: str) -> dict:
+    def json(self, system: str, user: str, schema: dict | None = None) -> dict:
+        """With a schema, endpoints that support structured output can only reply in that shape. Check the reply anyway."""
         body = {"model": self.name, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+        if schema:
+            body |= {"temperature": 0, "reasoning_effort": "none", "response_format": {"type": "json_schema", "json_schema": {"name": "reply", "strict": True, "schema": schema}}}
         try:
             reply = self._http.post(self._url, json=body, headers=self._headers)
             reply.raise_for_status()

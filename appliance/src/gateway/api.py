@@ -83,6 +83,16 @@ def create_app(settings: Settings | None = None, workday_http: httpx.Client | No
     def access(worker_id: WorkerId):
         return servicenow.access(worker_id)
 
+    @app.get("/groups/{group}/members", dependencies=guarded)
+    def members(group: str):
+        if group not in s.requests["groups"]:
+            raise HTTPException(404, "No such group.")
+        return servicenow.members(group)
+
+    @app.get("/requests", dependencies=guarded)
+    def tickets():
+        return servicenow.tickets()
+
     @app.get("/requests/{request_id}", dependencies=guarded)
     def ticket(request_id: Annotated[str, InPath(pattern=REQUEST_ID)]):
         return servicenow.ticket(request_id) or {"number": None}

@@ -42,7 +42,7 @@ class Instance:
         if table == "sys_user_group":
             return [{"sys_id": i, "name": n} for n, i in self.groups.items()]
         if table == "sys_user_grmember":
-            return [{"sys_id": f"{u}{self.groups.get(g, '')}", "user.employee_number": u, "group.name": g} for u, held in self.members.items() for g in sorted(held)]
+            return [{"sys_id": f"{u}{self.groups.get(g, '')}", "user.employee_number": u, "group.name": g, "user.active": self.users.get(u, {}).get("active", "")} for u, held in self.members.items() for g in sorted(held)]
         return self.tasks
 
     def create_task(self, body: dict) -> dict:
