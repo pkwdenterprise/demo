@@ -8,7 +8,7 @@ title: "Case study: joiners, movers and leavers"
 <!-- _class: night cover -->
 <!-- _header: "Case study" -->
 
-<p class="lead">One use of the secure AI appliance, across Workday and ServiceNow</p>
+<p class="lead">One use of the Private AI Appliance, across Workday and ServiceNow</p>
 
 <div class="title">
 
@@ -29,7 +29,7 @@ Notes: This deck covers one use of the appliance. The appliance itself, its secu
 
 ## This is a demonstration case study
 
-<p class="lead">The appliance is a custom, secure AI system that runs in your own cloud account. This is one example of what it could be set up to do.</p>
+<p class="lead">The Private AI Appliance runs in your own data center or private cloud. This is one example of what it could be set up to do.</p>
 
 <div class="cards">
 
@@ -45,15 +45,7 @@ The published audit and security findings. Each one is listed under Sources.
 
 ### What is simulated
 
-The people, the company data and the Workday system used in our working parts.
-
-</div>
-
-<div class="card">
-
-### What is planned
-
-This workflow, the ServiceNow connection and any use with live data.
+The people in the examples, the company data and the Workday system.
 
 </div>
 
@@ -66,7 +58,7 @@ No real employee or customer data is used. This work is independent and is not a
 </div>
 
 <!--
-Notes: Say this early and plainly. The problem is real and the sources are public. The workflow is an example, and the people in it are invented.
+Notes: Say this early and plainly. The problem is real and the sources are public. The workflow is an example, and the people in it are invented. If asked, this workflow and the ServiceNow connection are still to be built.
 -->
 
 ---
@@ -363,7 +355,7 @@ Fixed rules decide who may see and do what. The AI model reads, drafts and expla
 
 </div>
 
-<p class="lead">All of this runs inside your own cloud account. The appliance deck covers the security and the design.</p>
+<p class="lead">All of this runs inside your own data center or private cloud. The appliance deck covers the security and the design.</p>
 
 <!--
 Notes: Step four matters most. A closed ticket is not proof that an account was closed, so we check the result as well as the request.

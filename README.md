@@ -60,11 +60,11 @@ uv run python extend-examples/run.py
 
 Then open http://127.0.0.1:8090. With Docker, they start alongside the prototypes.
 
-## Secure AI appliance
+## Private AI Appliance
 
-Two decks describe a custom, secure AI appliance that would run in a customer's own cloud account, set up with the toolkit in this repository. Both are demonstrations: the packaged appliance and the ServiceNow side are planned, not built.
+Two decks describe a custom, secure AI appliance that would run in a customer's own data center or private cloud, set up with the toolkit in this repository. For now, it covers Workday and ServiceNow only. Both are demonstrations: the packaged appliance and the ServiceNow side are planned, not built.
 
-- [The appliance](docs/appliance-deck.pdf): the problem, the solution, security, the toolkit and next steps
+- [The appliance](docs/appliance-deck.pdf): the problem, the solution, ground rules, testing, the toolkit and next steps
 - [Case study](docs/case-study-joiners-movers-leavers.pdf): one use of it, for joiners, movers and leavers across Workday and ServiceNow
 
 The decks are written in [Markdown](docs/deck), and the PDFs are built from it.
