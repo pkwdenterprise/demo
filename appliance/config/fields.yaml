@@ -1,0 +1,15 @@
+# The only fields the gateway passes to the core. Anything not listed here is dropped on the way in.
+# Pay isn't requested from Workday at all.
+datasets:
+  worker:
+    worker_id: keep
+    worker_type: keep
+    name: keep
+    title: keep
+    department_id: keep
+    department: keep
+    manager_id: keep
+    hire_date: keep
+    contract_end_date: keep
+    termination_date: keep
+    status: keep

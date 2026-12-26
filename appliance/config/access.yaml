@@ -1,0 +1,33 @@
+# Used by the core. Who may do what, and what access each department needs. Deny by default.
+personas:
+  - {id: "30001", name: Morgan Reyes, title: Chief People Officer, role: hr}
+  - {id: "30005", name: Riley Novak, title: IT Service Manager, role: it}
+  - {id: "30002", name: Avery Chen, title: Payroll Manager, role: payroll_owner}
+  - {id: "30003", name: Sam Okafor, title: Finance Manager, role: ledger_owner}
+  - {id: "30004", name: Lena Fischer, title: Sales Director, role: crm_owner}
+  - {id: "30008", name: Kim Duarte, title: Account Executive, role: employee}
+  - {id: appliance, name: The appliance, title: Automatic, role: appliance}
+
+# scope: all, reports (their reporting line), none
+# Everyone also sees a case that has a step they are asked to approve.
+roles:
+  hr: {scope: all, actions: [cases.view, cases.check, audit.view, checks.view, demo.reset, approve.account]}
+  it: {scope: all, actions: [cases.view, cases.check, audit.view, checks.view, demo.reset, approve.account, approve.access.staff, approve.access.building]}
+  payroll_owner: {scope: reports, actions: [cases.view, answer.leaving, propose.account, approve.access.payroll]}
+  ledger_owner: {scope: reports, actions: [cases.view, answer.leaving, propose.account, approve.access.ledger]}
+  crm_owner: {scope: reports, actions: [cases.view, answer.leaving, propose.account, approve.access.crm]}
+  employee: {scope: none, actions: []}
+  appliance:
+    scope: none
+    actions: [propose.account, propose.access.staff, propose.access.building, propose.access.payroll, propose.access.ledger, propose.access.crm]
+
+# What each department needs. The names match the groups in requests.yaml.
+everyone: [staff, building]
+departments:
+  ORG-PAY: [payroll]
+  ORG-FIN: [ledger]
+  ORG-SAL: [crm]
+  ORG-PPL: []
+  ORG-IT: []
+
+labels: {staff: staff systems, building: building, payroll: payroll system, ledger: finance ledger, crm: sales CRM}
