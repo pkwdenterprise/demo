@@ -60,8 +60,8 @@ main { padding: 28px 24px 64px; min-width: 0; }
 
 button, .button { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 7px 13px; cursor: pointer; min-height: 36px; }
 button:hover { border-color: var(--accent); }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
-button.primary:hover { filter: brightness(1.08); }
+button.primary, a.button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+button.primary:hover, a.button.primary:hover { filter: brightness(1.08); }
 button:disabled { opacity: .5; cursor: default; }
 button.link { border: 0; background: none; color: var(--accent); padding: 0; min-height: 0; text-decoration: underline; text-align: left; }
 button.try { background: var(--sunk); border-color: transparent; font-size: 14px; text-align: left; }
@@ -165,3 +165,4 @@ details[open] summary { margin-bottom: 8px; }
   #toast { top: auto; bottom: 16px; left: 16px; right: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+a.button { display: inline-flex; align-items: center; text-decoration: none; }

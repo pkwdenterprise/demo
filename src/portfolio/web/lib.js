@@ -24,6 +24,7 @@ export async function api(path, body, method) {
   });
   const isJson = (reply.headers.get("content-type") || "").includes("json");
   const data = isJson ? await reply.json() : await reply.text();
+  if (reply.status === 401 && state.session?.auth === "oidc") { location.assign("/?signin=ended"); return new Promise(() => {}); }
   if (!reply.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Something went wrong. Try again.");
   return data;
 }

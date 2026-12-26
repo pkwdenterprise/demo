@@ -173,6 +173,13 @@ def parse(ctx: Context, question: str) -> dict:
     return {"status": "ok", "user": people[0]["worker_id"], "action": action, "domain": domain, "target": people[1]["worker_id"]}
 
 
+def affects(ctx: Context, change: dict) -> list[str]:
+    """Everyone whose own access the change would alter."""
+    if change["type"] == "assign":
+        return [change["user"]]
+    return [m["worker_id"] for g in load(ctx)["groups"] if g["id"] == change["group"] for m in g["members"]]
+
+
 def commit(ctx: Context, change: dict) -> dict:
     """Runs after approval. Changes the simulated configuration only."""
     config = apply_change(load(ctx), change)

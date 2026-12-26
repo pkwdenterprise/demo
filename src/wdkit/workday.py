@@ -4,6 +4,7 @@ SOAP  Get_Workers on the Human_Resources service, paged.
 RaaS  custom reports as JSON. Report names belong to a tenant, so every report used here is simulated.
 """
 import os
+from collections import defaultdict
 from dataclasses import dataclass
 
 import httpx
@@ -24,6 +25,10 @@ class WorkdayFault(Exception):
     def __init__(self, code: str, message: str):
         super().__init__(f"{code}: {message}")
         self.code, self.message = code, message
+
+
+class IncompleteData(Exception):
+    """Workday answered, but left out something the toolkit can't work without."""
 
 
 @dataclass(frozen=True)
@@ -49,12 +54,6 @@ class Settings:
 def el(parent, name: str, text: str | None = None, **attrs):
     node = etree.SubElement(parent, f"{{{WD}}}{name}", {f"{{{WD}}}{k}": v for k, v in attrs.items()})
     node.text = text
-    return node
-
-
-def reference(parent, name: str, id_type: str, value: str):
-    node = el(parent, name)
-    el(node, "ID", value, type=id_type)
     return node
 
 
@@ -101,13 +100,22 @@ class WorkdayClient:
         return root.find("env:Body", NS)[0]
 
     def workers(self, page_size: int = 50) -> list[dict]:
-        rows, page = [], 1
+        """Stops if Workday leaves out pay, status, a name or an organization. A gap is never read as $0 or terminated."""
+        rows, page, gaps = [], 1, defaultdict(list)
         while True:
             response = self._soap("Human_Resources", get_workers_request(page, page_size))
-            rows += [_worker(w) for w in response.iterfind("wd:Response_Data/wd:Worker", NS)]
+            rows += [_worker(w, gaps) for w in response.iterfind("wd:Response_Data/wd:Worker", NS)]
             if page >= int(response.findtext("wd:Response_Results/wd:Total_Pages", "1", NS)):
-                return rows
+                break
             page += 1
+        # One worker without these is normal. Nobody having them means they can't be seen.
+        for key, label in (("cost_center", "cost center"), ("pay_group", "pay group")):
+            if rows and not any(r[key] for r in rows):
+                gaps[label] = [r["worker_id"] for r in rows]
+        if gaps:
+            detail = "; ".join(f"{label} for {len(ids)} of {len(rows)} workers ({', '.join(map(str, ids[:3]))}{', and others' if len(ids) > 3 else ''})" for label, ids in gaps.items())
+            raise IncompleteData(f"Workday didn't return {detail}. Check what the integration user is allowed to see. Nothing was loaded.")
+        return rows
 
     def report(self, name: str) -> list[dict]:
         reply = self.http.get(
@@ -119,30 +127,54 @@ class WorkdayClient:
         return reply.json()["Report_Entry"]
 
 
-def _worker(node) -> dict:
+def _id(node, *types: str) -> str | None:
+    """A reference lists several IDs, and tenants usually put the internal WID first. Always choose by type."""
+    if node is not None:
+        for kind in types:
+            for found in node.iterfind("wd:ID", NS):
+                if found.get(f"{{{WD}}}type") == kind:
+                    return found.text
+    return None
+
+
+def _worker(node, gaps: dict[str, list]) -> dict:
     data = node.find("wd:Worker_Data", NS)
+    if data is None:
+        raise IncompleteData("Workday returned a worker without any data. Check what the integration user is allowed to see.")
+    worker_id = data.findtext("wd:Worker_ID", None, NS)
+
+    def need(label, value):
+        if value in (None, ""):
+            gaps[label].append(worker_id)
+        return value
+
     text = lambda path, default=None: data.findtext(path, default, NS)  # noqa: E731
     name = data.find("wd:Personal_Data/wd:Name_Data/wd:Legal_Name_Data/wd:Name_Detail_Data", NS)
     status = "wd:Employment_Data/wd:Worker_Status_Data/wd:"
     position = "wd:Employment_Data/wd:Worker_Job_Data/wd:Position_Data/wd:"
     orgs = {}
     for org in data.iterfind("wd:Organization_Data/wd:Worker_Organization_Data/wd:Organization_Data", NS):
-        orgs[org.findtext("wd:Organization_Type_Reference/wd:ID", "", NS)] = (
+        orgs[_id(org.find("wd:Organization_Type_Reference", NS), "Organization_Type_ID")] = (
             org.findtext("wd:Organization_Reference_ID", "", NS), org.findtext("wd:Organization_Name", "", NS))
-    manager = data.find(position + "Manager_as_of_last_detected_manager_change_Reference/wd:ID", NS)
-    annual = text("wd:Compensation_Data/wd:Employee_Compensation_Summary_Data/wd:Annualized_Summary_Data/wd:Total_Base_Pay", "0")
+    manager = data.find(position + "Manager_as_of_last_detected_manager_change_Reference", NS)
+    manager_id = _id(manager, "Employee_ID", "Contingent_Worker_ID")
+    if manager is not None:
+        need("the manager's employee ID", manager_id)
+    supervisory = orgs.get("SUPERVISORY", (None, None))
+    active = need("status", text(status + "Active"))
+    annual = text("wd:Compensation_Data/wd:Employee_Compensation_Summary_Data/wd:Annualized_Summary_Data/wd:Total_Base_Pay")
     return {
-        "worker_id": text("wd:Worker_ID"),
-        "name": name.get(f"{{{WD}}}Formatted_Name"),
+        "worker_id": need("worker ID", worker_id),
+        "name": need("name", name.get(f"{{{WD}}}Formatted_Name") if name is not None else None),
         "title": text(position + "Business_Title"),
-        "department_id": orgs["SUPERVISORY"][0],
-        "department": orgs["SUPERVISORY"][1],
-        "cost_center": orgs["COST_CENTER"][0],
-        "pay_group": orgs["PAY_GROUP"][0],
+        "department_id": need("supervisory organization", supervisory[0]),
+        "department": supervisory[1],
+        "cost_center": orgs.get("COST_CENTER", (None,))[0],
+        "pay_group": orgs.get("PAY_GROUP", (None,))[0],
         "location": text(position + "Business_Site_Summary_Data/wd:Name"),
-        "manager_id": manager.text if manager is not None else None,
+        "manager_id": manager_id,
         "hire_date": text(status + "Hire_Date"),
         "termination_date": text(status + "Termination_Date"),
-        "status": "Active" if text(status + "Active") in ("true", "1") else "Terminated",
-        "annual_salary": cents(annual),
+        "status": "Active" if active in ("true", "1") else "Terminated",
+        "annual_salary": cents(need("pay", annual) or "0"),
     }

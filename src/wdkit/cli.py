@@ -14,7 +14,7 @@ from .contracts import describe, diff
 from .paths import CONFIG, CONTRACTS, DATA
 from .privacy import FieldPolicy, redact, reidentification_risk
 from .store import Store, load_key
-from .workday import VERSION, Settings, WorkdayClient
+from .workday import VERSION, IncompleteData, Settings, WorkdayClient, WorkdayFault
 
 CONTRACT_URL = "https://community.workday.com/sites/default/files/file-hosting/productionapi/{service}/{version}/{service}.{ext}"
 
@@ -25,7 +25,11 @@ def extract(a):
     if a.dataset not in policy.datasets:
         sys.exit(f"{a.dataset} has no entry in {a.policy}. Add one before extracting it.")
     client = WorkdayClient(Settings.from_env())
-    rows, summary = policy.apply(a.dataset, client.report(a.report) if a.report else client.workers())
+    try:
+        raw = client.report(a.report) if a.report else client.workers()
+    except (IncompleteData, WorkdayFault) as exc:
+        sys.exit(str(exc))
+    rows, summary = policy.apply(a.dataset, raw)
     DATA.mkdir(parents=True, exist_ok=True)
     Store(DATA / "extract.db", key).replace_table(a.dataset, rows)
     return {**summary, "saved_to": str(DATA / "extract.db"), "encrypted": True}

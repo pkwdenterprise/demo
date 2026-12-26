@@ -2,11 +2,12 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from wdkit import signin
 from wdkit.approvals import Conflict
 from wdkit.authz import Denied, Principal
 from wdkit.contracts import describe
@@ -17,6 +18,10 @@ from .apps import assistant, integration, payroll, process, reconcile, regressio
 from .context import NOW, Context, build
 
 RISK_FIELDS = ("department", "location", "title", "hire_year", "tenure_band")
+
+
+class NotSignedIn(Exception):
+    pass
 
 
 class Ask(BaseModel):
@@ -65,10 +70,15 @@ class Decision(BaseModel):
     approve: bool
 
 
-def create_app(ctx: Context | None = None) -> FastAPI:
+def create_app(ctx: Context | None = None, auth: signin.DemoSignIn | signin.OidcSignIn | None = None) -> FastAPI:
+    auth = auth or signin.from_env()
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.ctx = ctx or build(model=ChatModel.from_env())
+        auth.check_tenant(app.state.ctx.client.s.tenant)
+        if ctx is None and auth.mode == "demo":
+            app.state.ctx.approvals.archive()  # the demo starts fresh, and real requests survive a restart
         _register(app.state.ctx)
         yield
 
@@ -79,10 +89,13 @@ def create_app(ctx: Context | None = None) -> FastAPI:
 
     def allowed(action: str):
         """Dependency: the caller, if they may do this. Refusals are recorded."""
-        def check(ctx: Context = Depends(get_ctx), x_demo_user: str | None = Header(None)) -> Principal:
-            who = None
+        def check(request: Request, ctx: Context = Depends(get_ctx)) -> Principal:
+            who, user = None, auth.user(request)
+            if auth.mode == "oidc" and user is None:
+                ctx.audit.record("unknown", action, "denied")
+                raise NotSignedIn
             try:
-                who = ctx.policy.principal(x_demo_user)
+                who = ctx.policy.principal(user)
                 ctx.policy.require(who, action)
             except Denied:
                 ctx.audit.record(who.id if who else "unknown", action, "denied")
@@ -96,6 +109,10 @@ def create_app(ctx: Context | None = None) -> FastAPI:
     async def denied(_, exc: Denied):
         return JSONResponse({"detail": exc.reason, "denied": True}, 403)
 
+    @app.exception_handler(NotSignedIn)
+    async def not_signed_in(_, exc):
+        return JSONResponse({"detail": "Sign in first."}, 401)
+
     @app.exception_handler(KeyError)
     async def missing(_, exc):
         return JSONResponse({"detail": "Not found."}, 404)
@@ -106,6 +123,8 @@ def create_app(ctx: Context | None = None) -> FastAPI:
 
     @app.middleware("http")
     async def headers(request: Request, call_next):
+        if request.url.path != "/api/health" and not auth.host_ok(request.url.hostname):
+            return JSONResponse({"detail": "This app doesn't answer at that address."}, 400)
         response = await call_next(request)
         if not request.url.path.startswith("/api/docs"):
             response.headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data:; style-src 'self'; frame-ancestors 'none'"
@@ -119,11 +138,63 @@ def create_app(ctx: Context | None = None) -> FastAPI:
         return {"ok": True}
 
     @app.get("/api/session")
-    def session(ctx: Context = C):
+    def session(request: Request, ctx: Context = C):
+        people = ctx.policy.principals
+        if auth.mode == "oidc":  # nobody learns who else has access
+            people = {i: p for i, p in people.items() if i == auth.user(request)}
         return {
+            "auth": auth.mode,
             "now": NOW.isoformat(timespec="minutes"), "engine": ctx.model.name if ctx.model else None,
-            "personas": [{"id": p.id, "name": p.name, "title": p.title, "actions": ctx.policy.roles[p.role]["actions"]} for p in ctx.policy.principals.values()],
+            "personas": [{"id": p.id, "name": p.name, "title": p.title, "actions": ctx.policy.roles[p.role]["actions"]} for p in people.values()],
         }
+
+    def oidc() -> signin.OidcSignIn:
+        if auth.mode != "oidc":
+            raise KeyError("sign-in")
+        return auth
+
+    def cookie(response, name: str, value: str, seconds: int):
+        response.set_cookie(name, value, max_age=seconds, path="/", httponly=True, secure=auth.secure, samesite="lax")
+
+    @app.get("/auth/login")
+    def login():
+        try:
+            url, state = oidc().begin()
+        except signin.SignInFailed as exc:
+            app.state.ctx.audit.record("unknown", "auth.sign_in", "failed", reason=str(exc))
+            return RedirectResponse("/?signin=failed", 303)
+        response = RedirectResponse(url, 303)
+        cookie(response, auth.login_cookie, state, signin.LOGIN_SECONDS)
+        return response
+
+    @app.get("/auth/callback")
+    def callback(request: Request, code: str | None = None, state: str | None = None, ctx: Context = C):
+        problem = None
+        try:
+            worker = oidc().finish(code, state, request.cookies.get(auth.login_cookie))
+            if worker not in ctx.policy.principals:
+                problem = "unknown"
+                ctx.audit.record(worker, "auth.sign_in", "denied", reason="not in the access policy")
+        except signin.SignInFailed as exc:
+            problem = "failed"
+            ctx.audit.record("unknown", "auth.sign_in", "failed", reason=str(exc))
+        response = RedirectResponse(f"/?signin={problem}" if problem else "/", 303)
+        if not problem:
+            cookie(response, auth.session_cookie, auth.open_session(worker), signin.SESSION_SECONDS)
+            ctx.audit.record(worker, "auth.sign_in", "ok")
+        response.delete_cookie(auth.login_cookie, path="/", httponly=True, secure=auth.secure, samesite="lax")
+        return response
+
+    @app.post("/auth/logout")
+    def logout(request: Request, ctx: Context = C):
+        who = oidc().user(request)
+        if who is None:
+            raise NotSignedIn
+        auth.close_session(request.cookies.get(auth.session_cookie))
+        ctx.audit.record(who, "auth.sign_out", "ok")
+        response = JSONResponse({"ok": True})
+        response.delete_cookie(auth.session_cookie, path="/", httponly=True, secure=auth.secure, samesite="lax")
+        return response
 
     # ---- 1 reconciliation ----
     @app.get("/api/reconcile")
@@ -142,7 +213,7 @@ def create_app(ctx: Context | None = None) -> FastAPI:
         known = {f["id"]: f for f in reconcile.reconcile(ctx)["findings"]}
         chosen = sorted(set(body.findings))
         items = [{k: known[i][k] for k in ("id", "system", "worker_id", "name", "fix")} for i in chosen]
-        return ctx.approvals.propose(who, "correction_plan", "|".join(chosen), f"Correction plan with {len(items)} {'change' if len(items) == 1 else 'changes'}", {"items": items})
+        return ctx.approvals.propose(who, "correction_plan", "|".join(chosen), f"Correction plan with {len(items)} {'change' if len(items) == 1 else 'changes'}", {"items": items}, affects=[i["worker_id"] for i in items if i["worker_id"]])
 
     # ---- 2 payroll ----
     @app.post("/api/payroll/ask")
@@ -214,9 +285,10 @@ def create_app(ctx: Context | None = None) -> FastAPI:
 
     @app.post("/api/integration/{run_id}/replay")
     def replay(run_id: str, ctx: Context = C, who: Principal = allowed("propose.integration_replay")):
-        if not _replay(ctx, run_id, True).get("accepted"):
+        tested = _replay(ctx, run_id, True)
+        if not tested.get("accepted"):
             raise HTTPException(400, "The dry run didn't pass, so a replay can't be requested.")
-        return ctx.approvals.propose(who, "integration_replay", run_id, f"Replay {run_id} to the payroll vendor", {"run_id": run_id})
+        return ctx.approvals.propose(who, "integration_replay", tested["file_key"], f"Replay {run_id} to the payroll vendor", {"run_id": run_id, "file_key": tested["file_key"]})
 
     # ---- 6 regression ----
     @app.get("/api/regression")
@@ -251,7 +323,7 @@ def create_app(ctx: Context | None = None) -> FastAPI:
             raise KeyError(body.option)
         if option["broad"]:
             raise Denied("This change is too broad to request here.")
-        return ctx.approvals.propose(who, "security_change", option["id"], f"{option['label']}: {option['user_name']}", {"change": option["change"], "new_records": option["new_records"]})
+        return ctx.approvals.propose(who, "security_change", option["id"], f"{option['label']}: {option['user_name']}", {"change": option["change"], "new_records": option["new_records"]}, affects=security.affects(ctx, option["change"]))
 
     # ---- 8 assistant ----
     @app.post("/api/assistant")
@@ -263,7 +335,7 @@ def create_app(ctx: Context | None = None) -> FastAPI:
         reply = assistant.respond(ctx, who, "", body.task_id, body.values)
         if reply["status"] != "ready" or not reply["writes"]:
             raise HTTPException(400, "The request isn't complete.")
-        return ctx.approvals.propose(who, "hr_request", f"{who.id}|{reply['draft']}", f"{who.name}: {reply['draft']}", {"task": reply["task"]["id"], "values": reply["values"]})
+        return ctx.approvals.propose(who, "hr_request", f"{who.id}|{reply['draft']}", f"{who.name}: {reply['draft']}", {"task": reply["task"]["id"], "values": reply["values"]}, affects=[who.id])
 
     # ---- toolkit ----
     @app.get("/api/approvals")
@@ -271,7 +343,7 @@ def create_app(ctx: Context | None = None) -> FastAPI:
         names = ctx.names()
         items = [a for a in ctx.approvals.list() if a["requested_by"] == who.id or ctx.policy.can(who, f"approve.{a['kind']}")]
         return [{**a, "requested_by_name": names.get(a["requested_by"]), "decided_by_name": names.get(a["decided_by"]),
-                 "can_decide": a["status"] == "pending" and a["requested_by"] != who.id and ctx.policy.can(who, f"approve.{a['kind']}")} for a in items]
+                 "can_decide": a["status"] == "pending" and ctx.approvals.may_decide(who, a)} for a in items]
 
     @app.post("/api/approvals/{approval_id}")
     def decide(approval_id: str, body: Decision, ctx: Context = C, who: Principal = allowed("approvals.view")):
@@ -309,7 +381,9 @@ def create_app(ctx: Context | None = None) -> FastAPI:
         return reidentification_risk(rows, chosen)
 
     @app.post("/api/reset")
-    def reset(ctx: Context = C, who: Principal = allowed("toolkit.view")):
+    def reset(ctx: Context = C, who: Principal = allowed("demo.reset")):
+        if auth.mode != "demo":
+            raise Denied("Starting over is only for the demo.")
         ctx.reset()
         ctx.audit.record(who.id, "demo.reset", "ok")
         return {"ok": True}
@@ -328,7 +402,7 @@ def _replay(ctx: Context, run_id: str, dry: bool) -> dict:
 def _register(ctx: Context) -> None:
     """What happens when each kind of request is approved. All of it is simulated."""
     def replay(payload):
-        result = integration.send(ctx, payload["run_id"], dry_run=False)
+        result = integration.send(ctx, payload["run_id"], dry_run=False, expected_key=payload["file_key"])
         if not result.get("accepted"):
             raise RuntimeError(result.get("error") or "the vendor rejected the file")
         return {"message": f"Sent. The vendor imported {result['imported']} records.", **result}

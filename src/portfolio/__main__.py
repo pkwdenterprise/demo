@@ -9,7 +9,10 @@ import uvicorn
 
 def main() -> None:
     port, mock_port = int(os.environ.get("PORT", 8080)), int(os.environ.get("MOCK_PORT", 8081))
-    os.environ.setdefault("WORKDAY_BASE_URL", f"http://127.0.0.1:{mock_port}")
+    if "WORKDAY_BASE_URL" not in os.environ:  # the mock plays both the tenant and the payroll vendor
+        os.environ["WORKDAY_BASE_URL"] = f"http://127.0.0.1:{mock_port}"
+        os.environ.setdefault("VENDOR_BASE_URL", os.environ["WORKDAY_BASE_URL"])
+        os.environ.setdefault("VENDOR_TOKEN", "vendor-demo-token")
     mock = uvicorn.Server(uvicorn.Config("mock_workday.server:app", host="127.0.0.1", port=mock_port, log_level="warning"))
     threading.Thread(target=mock.run, daemon=True).start()
     for _ in range(100):

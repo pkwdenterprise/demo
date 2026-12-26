@@ -23,7 +23,7 @@ def sim():
 @pytest.fixture
 def go(sim):
     """go(app, person, action, **values) posts. go(app, person, screen=..., rec=...) reads."""
-    with TestClient(create_app(sim)) as client:
+    with TestClient(create_app(sim), base_url="http://localhost") as client:
         def call(app, who, do=None, /, *, status=200, screen=None, rec=None, **values):
             head = {"X-Demo-User": who}
             if do:

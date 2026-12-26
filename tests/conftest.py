@@ -2,8 +2,9 @@ import os
 import tempfile
 
 os.environ["WDKIT_DB_KEY"] = "test-key"
+os.environ["VENDOR_TOKEN"] = "vendor-demo-token"
 os.environ["WDKIT_DATA"] = tempfile.mkdtemp()
-for name in ("WDKIT_LLM_BASE_URL", "WDKIT_LLM_MODEL"):
+for name in ("WDKIT_LLM_BASE_URL", "WDKIT_LLM_MODEL", "WDKIT_AUTH", "VENDOR_BASE_URL"):
     os.environ.pop(name, None)
 
 import pytest  # noqa: E402
@@ -34,12 +35,13 @@ class FakeModel:
 
 @pytest.fixture
 def ctx():
-    return build(TestClient(create_mock()), ":memory:")
+    mock = TestClient(create_mock())
+    return build(mock, ":memory:", vendor=mock)
 
 
 @pytest.fixture
 def api(ctx):
-    with TestClient(create_app(ctx)) as client:
+    with TestClient(create_app(ctx), base_url="http://localhost") as client:
         def call(user, method, path, body=None):
             return client.request(method, "/api" + path, json=body, headers={"X-Demo-User": user} if user else {})
         yield call

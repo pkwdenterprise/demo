@@ -1,4 +1,4 @@
-import { api, can, h, head, me, notice, panel, state, toast } from "./lib.js";
+import { act, api, can, h, head, me, notice, panel, state, toast } from "./lib.js";
 import * as assistant from "./views/assistant.js";
 import * as integration from "./views/integration.js";
 import * as payroll from "./views/payroll.js";
@@ -35,6 +35,9 @@ function setUser(id) {
 }
 
 function top() {
+  if (state.session.auth === "oidc") return document.getElementById("top").replaceChildren(
+    h("a", { class: "brand", href: "#/" }, h("img", { src: "icon.svg", alt: "" }), "Workday Demo Portfolio"),
+    me() ? h("div", { class: "who" }, h("span", {}, me().name), h("button", { type: "button", onclick: act(async () => { await fetch("/auth/logout", { method: "POST" }); location.assign("/?signin=out"); }) }, "Sign out")) : "");
   const select = h("select", { id: "persona", onchange: (e) => { setUser(e.target.value); render(false); } },
     state.session.personas.map((p) => h("option", { value: p.id, selected: p.id === state.user }, `${p.name}, ${p.title}`)));
   document.getElementById("top").replaceChildren(
@@ -66,16 +69,24 @@ function home() {
 }
 
 function blocked(app) {
-  const other = state.session.personas.find((p) => p.id === app.as);
+  const other = state.session.auth !== "oidc" && state.session.personas.find((p) => p.id === app.as);
   return h("div", { class: "stack" }, head(app.name, `${me().name} doesn't have permission to open this.`),
     panel(null, h("p", {}, "Permission is checked on the server before any data is read, and the refusal is recorded in the audit trail."),
-      h("div", { class: "gap" }, h("button", { class: "primary", onclick: () => { setUser(other.id); render(false); } }, `Continue as ${other.name}`))));
+      other && h("div", { class: "gap" }, h("button", { class: "primary", onclick: () => { setUser(other.id); render(false); } }, `Continue as ${other.name}`))));
+}
+
+function signIn() {
+  const why = { failed: "That sign-in didn't work. Try again.", unknown: "You're signed in at your company, but you don't have access to this app. Ask its owner to add you.", ended: "Your session ended. Sign in again.", out: "You're signed out." }[new URLSearchParams(location.search).get("signin")];
+  top();
+  document.getElementById("nav").replaceChildren();
+  main.replaceChildren(h("div", { class: "stack" }, head("Sign in", "Use your company account."), why && notice(why),
+    h("div", {}, h("a", { class: "button primary", href: "/auth/login" }, "Sign in"))));
 }
 
 async function render(navigated = true) {
   const run = ++current;
   const app = ALL.find((a) => a.id === location.hash.slice(2));
-  if (app && navigated && !can(app.needs)) {
+  if (app && navigated && !can(app.needs) && state.session.auth !== "oidc") {
     setUser(app.as);
     toast(`Now viewing as ${me().name}, ${me().title}.`);
   }
@@ -99,8 +110,13 @@ document.addEventListener("rerender", () => render(false));
 document.addEventListener("refreshnav", refreshNav);
 
 state.session = await api("/session");
-let saved = null;
-try { saved = sessionStorage.getItem("persona"); } catch { /* storage is optional */ }
-state.user = state.session.personas.some((p) => p.id === saved) ? saved : state.session.personas[0].id;
-addEventListener("hashchange", () => render());
-render();
+if (state.session.auth === "oidc" && !state.session.personas.length) signIn();
+else start();
+
+function start() {
+  let saved = null;
+  try { saved = sessionStorage.getItem("persona"); } catch { /* storage is optional */ }
+  state.user = state.session.personas.some((p) => p.id === saved) ? saved : state.session.personas[0].id;
+  addEventListener("hashchange", () => render());
+  render();
+}
