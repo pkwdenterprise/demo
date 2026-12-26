@@ -60,6 +60,8 @@ uv run python extend-examples/run.py
 
 Then open http://127.0.0.1:8090. With Docker, they start alongside the prototypes.
 
+A [16-slide deck](docs/workday-servicenow-deck.pdf) covers an idea for joiners, movers and leavers across Workday and ServiceNow. It is a demonstration only: the ServiceNow side is planned, not built. The deck is written in [Markdown](docs/deck), and the PDF is built from it.
+
 ## Tests
 
 ```bash
