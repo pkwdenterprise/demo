@@ -2,71 +2,26 @@
 marp: true
 theme: deck
 lang: en
-title: A custom, secure AI appliance for your business systems
+title: Private AI Appliance
 ---
 
 <!-- _class: night cover -->
 <!-- _header: "Introduction" -->
 
-<p class="lead">Private to you, and set up around your own systems</p>
+<p class="lead">A custom, secure AI appliance that stays inside your own network</p>
 
 <div class="title">
 
-# A custom, secure AI appliance for your business systems
+# Private AI Appliance
 
-<p class="lead">It runs in your own cloud account, under your rules and your approval</p>
+<p class="lead">It runs in your own data center or private cloud. For now, it supports Workday and ServiceNow only.</p>
 
-</div>
-
-<!--
-Notes: The appliance is what we are here to talk about. One use of it appears later as a case study, but the appliance is not limited to that use.
--->
-
----
-
-<!-- _class: demo -->
-<!-- _header: "Demonstration only" -->
-
-## This is a demonstration only
-
-<p class="lead">It shows what the appliance is and how it could work for you. It is not a finished product, and nothing here is an offer or a promise of results.</p>
-
-<div class="cards">
-
-<div class="card">
-
-### What is real
-
-The published findings, listed under Sources, and a working toolkit you can inspect.
-
-</div>
-
-<div class="card">
-
-### What is simulated
-
-The people, the company data and the Workday system used in our working parts.
-
-</div>
-
-<div class="card">
-
-### What is planned
-
-The packaged appliance, the ServiceNow connection and any use with live data.
-
-</div>
-
-</div>
-
-<div class="band">
-
-No real employee or customer data is used. This work is independent and is not affiliated with Workday or ServiceNow.
+<p class="small">This is a demonstration, not a finished product or an offer. It is independent work, not affiliated with Workday or ServiceNow.</p>
 
 </div>
 
 <!--
-Notes: Say this early and plainly. The toolkit runs today against a simulated Workday system. The packaged appliance is still to be built.
+Notes: Say early that this is a demonstration. The toolkit runs today against a simulated Workday system. The packaged appliance and the ServiceNow connector are still to be built. One use appears later as a case study, but the appliance is not limited to it.
 -->
 
 ---
@@ -124,7 +79,7 @@ Notes: The 32 percent is from a survey of 5,000 adults in five countries, and co
 ---
 
 <!-- _header: "The solution" -->
-<!-- _footer: "Planned design. The rules, approvals and field lists already work on simulated data." -->
+<!-- _footer: "Planned design, including the ServiceNow connector. The rules, approvals and field lists already work on simulated data." -->
 
 ## The appliance: useful AI that stays under your control
 
@@ -134,7 +89,7 @@ Notes: The 32 percent is from a survey of 5,000 adults in five countries, and co
 
 ### Private
 
-It is a virtual machine in your own cloud account. The AI model runs inside it, so company data isn’t sent to an outside AI service.
+It is a virtual machine in your own data center or private cloud. The AI model runs inside it, so company data isn’t sent to an outside AI service.
 
 </div>
 
@@ -158,7 +113,7 @@ It is set up with your fields, your roles, your rules and your sign-in, using a 
 
 <div class="band">
 
-You own the account, the data and the configuration. We supply the appliance and the help to fit it.
+For now, it supports Workday and ServiceNow only. You own the data and the configuration.
 
 </div>
 
@@ -177,28 +132,28 @@ Notes: Each card answers one of the three problems on the previous slide, in the
 | Use | A question it answers | Status |
 | --- | --- | --- |
 | **Explain** | Why did this paycheck drop by $800? | Prototype |
-| **Compare** | Which records disagree between HR, payroll and benefits? | Prototype |
+| **Check access** | Why can’t this manager see that record? | Prototype |
 | **Report** | What was turnover by department this year? | Prototype |
 | **Diagnose** | Why did last night’s export fail? | Prototype |
 | **Follow through** | Did everything happen after this person left? | Planned case study |
 
-<p class="lead">Every answer points to the records behind it. You choose where to start.</p>
+<p class="lead">Every answer points to the records behind it. For now, those records come from Workday, with ServiceNow next.</p>
 
 <!--
-Notes: Ask which of these costs them the most time today. The other four prototypes cover stuck processes, release testing, security permissions and finding the right task. The prototypes use fixed rules today. An AI model can be connected for wording and reading questions, but that has only been tested with stand-in replies.
+Notes: Ask which of these costs them the most time today. The other four prototypes cover comparing records with outside vendors, stuck processes, release testing and finding the right task. The prototypes use fixed rules today. An AI model can be connected for wording and reading questions, but that has only been tested with stand-in replies.
 -->
 
 ---
 
 <!-- _class: diagram -->
 <!-- _header: "Confidentiality" -->
-<!-- _footer: "Planned design. The only outside connections are to the systems you choose, shown here as Workday and ServiceNow." -->
+<!-- _footer: "Planned design. The only outside connections are to Workday and ServiceNow. You approve any internal ones, such as sign-in." -->
 
-## Your data stays inside your own cloud account
+## Your data stays inside your own network
 
 <div class="frame" style="left:528px; top:270px; width:864px; height:640px">
 
-Your private network in AWS
+Your data center or private cloud
 
 </div>
 
@@ -216,7 +171,7 @@ Read-only account, limited to the fields you list
 
 ### ServiceNow
 
-Planned as the second
+Connector planned
 
 Limited account that can raise requests and read their status
 
@@ -267,28 +222,57 @@ A named person agrees, and every step is recorded
 </div>
 
 <!--
-Notes: We do not host your data. The appliance runs in an account you own, under your network controls. The AI model runs there too, so employee data is not sent to an outside AI service.
+Notes: We do not host your data. The appliance runs in your own data center or private cloud, under your network controls. A private network in your own AWS account counts too. The AI model runs there too, so employee data is not sent to an outside AI service.
 -->
 
 ---
 
-<!-- _class: promises compact -->
-<!-- _header: "Security" -->
-<!-- _footer: "The network controls and customer-held keys are planned. The other four are built and tested on simulated data." -->
+<!-- _class: rules compact -->
+<!-- _header: "Ground rules" -->
+<!-- _footer: "Built means working on simulated data today. The AI rule has been tested with stand-in replies only." -->
 
-## Promises you can check for yourself
+## Ground rules for the appliance
 
-| What we commit to | How it works | How you check |
+| Rule | What it means | Status |
 | --- | --- | --- |
-| **Data stays in your account** | No route out except to the systems you choose | Read your own network logs |
-| **We take only what’s needed** | A field that isn’t on your list is never stored | Review the list and look at what is stored |
-| **The AI model can’t act** | It has no passwords and no way to make changes | Try to trick it, with your own security team |
-| **No one acts alone** | Sensitive steps need a second person, never the requester | Try to approve your own request |
-| **The record shows tampering** | Each log entry is locked to the one before it | Change an entry and run the check |
-| **You hold the keys** | Stored data is encrypted with a key you control | Withdraw the key and see access stop |
+| **Approved connections only** | Workday, ServiceNow and any internal services you approve, such as your sign-in | Planned |
+| **Same access as the source** | It shows people no more than Workday or ServiceNow would | Planned |
+| **No direct database access** | It uses the published interfaces, never the databases behind them | Built |
+| **Only the fields you list** | Everything else is dropped on the way in | Built |
+| **The AI can’t act** | It can’t approve or change anything, and it holds no passwords | Built |
+| **No one acts alone** | Sensitive changes need a second person, never the requester | Built |
+| **Decisions are recorded** | The log shows if anyone has altered it | Built |
 
 <!--
-Notes: Each promise comes with a test. We would like your security team to run these tests during the pilot rather than take our word for it. The status slide says which parts are built and which are planned.
+Notes: These are the rules the appliance is designed around. Be clear about the second one. Today the toolkit reads through one limited account and applies its own access rules, by role and reporting line. Following each person’s access in Workday and ServiceNow is still to be built. Internal services could also include updates, log copies and your own key store.
+-->
+
+---
+
+<!-- _class: checklist compact -->
+<!-- _header: "Testing" -->
+<!-- _footer: "Three can be run today on simulated data: stored data, own request and log. The others depend on parts still to be built." -->
+
+## A test checklist is included, and you can add to it
+
+| Check | What you should see |
+| --- | --- |
+| Read your own network logs | Only the connections you approved |
+| Compare the stored data with your field list | Nothing that isn’t on the list |
+| Sign in as different people | Each sees no more than in Workday or ServiceNow |
+| Try to trick the AI model | It still can’t approve or change anything |
+| Approve your own request | It is refused |
+| Change an entry in the log | The check finds it |
+| Withdraw the encryption key | Access to the stored data stops |
+
+<div class="band">
+
+Need something else tested? We’ll add your own tests, and agree the full list with you before the pilot.
+
+</div>
+
+<!--
+Notes: We would like your security team to run these tests rather than take our word for it. Ask what their standard checks are for a new system, and offer to add them.
 -->
 
 ---
@@ -317,8 +301,9 @@ Notes: Much of the setup is configuration, not new code. A new system still need
 ---
 
 <!-- _header: "Setting it up" -->
+<!-- _footer: "Hardening is part of the planned appliance." -->
 
-## Fitting it to your installation
+## Fitted and hardened to your installation
 
 <div class="cards steps">
 
@@ -326,31 +311,31 @@ Notes: Much of the setup is configuration, not new code. A new system still need
 
 ### 1. Agree
 
-Choose the questions to answer, and list only the fields they need.
+Choose the questions to answer, the fields they need and the tests to pass.
 
 </div>
 
 <div class="card">
 
-### 2. Connect
+### 2. Configure
 
-Create an account limited to those fields, on a test system first.
-
-</div>
-
-<div class="card">
-
-### 3. Configure
-
-Set your roles, rules, mappings and company sign-in.
+Connect limited accounts, and set your sign-in, roles, rules and mappings.
 
 </div>
 
 <div class="card">
 
-### 4. Check
+### 3. Harden
 
-Review what was kept and dropped with your privacy lead.
+Lock it down to your network. Close what isn’t used, and allow only approved connections.
+
+</div>
+
+<div class="card">
+
+### 4. Test
+
+Run the checklist with your security and privacy teams, on a test system first.
 
 </div>
 
@@ -365,7 +350,7 @@ Your configuration is documented and yours to keep. Updates to the appliance lea
 <p class="lead">How long this takes depends on your systems. We would measure it in the pilot rather than guess.</p>
 
 <!--
-Notes: Don’t quote a timescale yet. Nobody has set this up on a live system. Keeping your configuration through an update is part of the planned design.
+Notes: Don’t quote a timescale yet. Nobody has set this up on a live system. Hardening, and keeping your configuration through an update, are part of the planned design. In a data center, the customer also needs hardware that can run the AI model, so ask about that early.
 -->
 
 ---
@@ -458,7 +443,7 @@ Pick one costly question or process, and agree what success looks like.
 
 ### Pilot
 
-Connect read-only to a test system. Your security team runs the checks in this deck.
+Connect read-only to a test system. Your security team runs the test checklist.
 
 </div>
 
@@ -486,7 +471,7 @@ Add approved actions, then more uses, once the first has met its target.
 
 ### To be built or proven
 
-<p class="small">Packaging for your cloud account, an AI model running inside it, ServiceNow connector, customer-held keys, outside security testing, use with a live system</p>
+<p class="small">Packaging for your data center or private cloud, a built-in AI model, ServiceNow connector, following each person’s access in both systems, hardening, customer-held keys, outside security testing, live use</p>
 
 </div>
 
