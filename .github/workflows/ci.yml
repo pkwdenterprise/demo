@@ -54,3 +54,18 @@ jobs:
       - run: ./tests/isolation.sh
       - if: failure()
         run: docker compose logs --tail 50
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: appliance/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -lockfile=readonly
+      - run: terraform validate
+      - run: terraform test
+      - run: shellcheck cloud.sh
