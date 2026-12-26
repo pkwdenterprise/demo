@@ -5,12 +5,17 @@ on:
   pull_request:
 permissions:
   contents: read
+defaults:
+  run:
+    working-directory: workday-portfolio
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+        with:
+          working-directory: workday-portfolio
       - run: uv sync --frozen
       - run: uv run ruff check src tests scripts extend-examples
       - name: Download the public Workday contract

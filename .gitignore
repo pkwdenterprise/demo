@@ -3,6 +3,6 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
-/data/
-/contracts/official/*
-!/contracts/official/README.md
+/workday-portfolio/data/
+/workday-portfolio/contracts/official/*
+!/workday-portfolio/contracts/official/README.md
