@@ -13,12 +13,12 @@ The Markdown files are the source. Edit one, rebuild its PDF, and commit both.
 
 Security and architecture belong in the appliance deck only, so there is one place to update them.
 
-Build from the top of the repository. You need Node.js, Chrome, Edge or Firefox, and an internet connection for the fonts.
+Build both PDFs from the top of the repository:
 
 ```bash
-npx @marp-team/marp-cli@4.5.1 --no-stdin -c docs/deck/marp.config.yml docs/deck/appliance.md -o docs/appliance-deck.pdf
+uv run python scripts/build_decks.py
 ```
 
-```bash
-npx @marp-team/marp-cli@4.5.1 --no-stdin -c docs/deck/marp.config.yml docs/deck/case-study.md -o docs/case-study-joiners-movers-leavers.pdf
-```
+Add `appliance` or `case-study` to build only one. You need Node.js, Chrome, Edge or Firefox, and an internet connection for the fonts. To add a deck, put its Markdown file here and list it in `DECKS` in the script.
+
+Text that doesn't fit on a slide is cut off without a warning, so look through the PDF after adding lines.
