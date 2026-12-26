@@ -88,7 +88,7 @@ Notes: The 32 percent is from a survey of 5,000 adults in five countries, and co
 
 ### Private
 
-It is a virtual machine in your own data center or private cloud. The AI model runs inside it, so company data isn’t sent to an outside AI service.
+It is a virtual machine in your own data center or private cloud. The AI model runs inside it with no internet access, so your data isn’t sent to an outside AI service.
 
 </div>
 
@@ -145,61 +145,69 @@ Notes: Ask which of these costs them the most time today. The first four are wor
 
 <!-- _class: diagram -->
 <!-- _header: "Confidentiality" -->
-<!-- _footer: "The only outside connections are to Workday and ServiceNow. You approve any internal ones, such as sign-in." -->
+<!-- _footer: "Workday and ServiceNow are the only outside connections. Updates arrive as signed files, checked before they are installed." -->
 
-## Your data stays inside your own network
+## The AI and your data have no internet access
 
-<div class="frame" style="left:528px; top:270px; width:864px; height:640px">
+<div class="frame" style="left: 528px; top: 260px; width: 1264px; height: 660px">
 
 Your data center or private cloud
 
 </div>
 
-<div class="box system" style="left: 128px; top: 360px">
+<div class="box system short" style="left: 128px; top: 340px">
 
 ### Workday
 
 The record of who works here, and in what job
 
-Read-only account, limited to the fields you list
-
 </div>
 
-<div class="box system" style="left: 1504px; top: 360px">
+<div class="box system short" style="left: 128px; top: 640px">
 
 ### ServiceNow
 
 Where requests are raised and tracked
 
-Limited account that can raise requests and read their status
+</div>
+
+<div class="box part gateway" style="left: 568px; top: 340px">
+
+### Gateway
+
+The only part with outside access
+
+Holds the passwords. Has no AI, and stores no employee data
+
+Lets in only the fields you list
+
+Sends out only approved requests
 
 </div>
 
-<div class="box part" style="left: 568px; top: 360px">
+<div class="frame core" style="left: 936px; top: 340px; width: 816px; height: 540px">
 
-### Reader
-
-Takes only the approved fields and stores them encrypted
+Isolated core: no internet access
 
 </div>
 
-<div class="box part" style="left: 984px; top: 360px">
+<div class="box part" style="left: 968px; top: 420px">
 
-### Rules
+### Data
 
-Decide what is needed and who may see or approve it
+Only the approved fields, stored encrypted
 
 </div>
 
-<div class="box part" style="left: 568px; top: 640px">
+<div class="box part" style="left: 1368px; top: 420px">
 
 ### AI model
 
-Runs here. Gets codes in place of names, and holds no passwords
+Reads, drafts and explains. Gets codes in place of names
 
 </div>
 
-<div class="box part" style="left: 984px; top: 640px">
+<div class="box part" style="left: 968px; top: 652px">
 
 ### Approvals
 
@@ -207,20 +215,29 @@ A named person agrees, and every step is recorded
 
 </div>
 
+<div class="box part" style="left: 1368px; top: 652px">
+
+### Rules
+
+Decide what is needed and who may see or approve it
+
+</div>
+
 <div>
 <svg width="1920" height="1080" aria-hidden="true">
-<line x1="416" y1="470" x2="552" y2="470" stroke="#12263A"/><polygon points="568,470 552,462 552,478" fill="#12263A"/>
-<line x1="936" y1="470" x2="968" y2="470" stroke="#1B639F"/><polygon points="984,470 968,462 968,478" fill="#1B639F"/>
-<line x1="752" y1="580" x2="752" y2="624" stroke="#1B639F"/><polygon points="752,640 744,624 760,624" fill="#1B639F"/>
-<line x1="1168" y1="580" x2="1168" y2="624" stroke="#1B639F"/><polygon points="1168,640 1160,624 1176,624" fill="#1B639F"/>
-<line x1="936" y1="750" x2="968" y2="750" stroke="#1B639F"/><polygon points="984,750 968,742 968,758" fill="#1B639F"/>
-<line x1="1352" y1="750" x2="1488" y2="750" stroke="#12263A"/><polygon points="1504,750 1488,742 1488,758" fill="#12263A"/>
+<line x1="416" y1="440" x2="552" y2="440" stroke="#12263A"/><polygon points="568,440 552,432 552,448" fill="#12263A"/>
+<line x1="568" y1="740" x2="432" y2="740" stroke="#12263A"/><polygon points="416,740 432,732 432,748" fill="#12263A"/>
+<line x1="856" y1="520" x2="952" y2="520" stroke="#1B639F"/><polygon points="968,520 952,512 952,528" fill="#1B639F"/>
+<line x1="1320" y1="520" x2="1352" y2="520" stroke="#1B639F"/><polygon points="1368,520 1352,512 1352,528" fill="#1B639F"/>
+<line x1="1544" y1="620" x2="1544" y2="636" stroke="#1B639F"/><polygon points="1544,652 1536,636 1552,636" fill="#1B639F"/>
+<line x1="1368" y1="752" x2="1336" y2="752" stroke="#1B639F"/><polygon points="1320,752 1336,744 1336,760" fill="#1B639F"/>
+<line x1="968" y1="752" x2="872" y2="752" stroke="#1B639F"/><polygon points="856,752 872,744 872,760" fill="#1B639F"/>
 </svg>
 
 </div>
 
 <!--
-Notes: We do not host your data. The appliance runs in your own data center or private cloud, under your network controls. A private network in your own AWS account counts too. The AI model runs there too, so employee data is not sent to an outside AI service.
+Notes: We do not host your data. A private network in your own AWS account counts as a private cloud. Don’t call this air-gapped, because the gateway still connects to Workday and ServiceNow. The accurate claim is that the core, which holds the AI model and the data, has no internet access. The gateway must allow only the customer’s own Workday tenant, not just the address, because several customers can share one. The isolated core and gateway are still to be built. Today the toolkit runs as one program.
 -->
 
 ---
@@ -232,7 +249,8 @@ Notes: We do not host your data. The appliance runs in your own data center or p
 
 | Rule | What it means |
 | --- | --- |
-| **Approved connections only** | Workday, ServiceNow and any internal services you approve, such as your sign-in |
+| **An isolated core** | The AI model and your data have no internet access |
+| **Approved connections only** | A gateway reaches Workday, ServiceNow and any internal services you approve |
 | **Same access as the source** | It shows people no more than Workday or ServiceNow would |
 | **No direct database access** | It uses the published interfaces, never the databases behind them |
 | **Only the fields you list** | Everything else is dropped on the way in |
@@ -241,7 +259,7 @@ Notes: We do not host your data. The appliance runs in your own data center or p
 | **Decisions are recorded** | The log shows if anyone has altered it |
 
 <!--
-Notes: These are the rules the appliance is designed around. Be clear about the second one. Today the toolkit reads through one limited account and applies its own access rules, by role and reporting line. Following each person’s access in Workday and ServiceNow is still to be built. So is limiting the network to approved connections. The AI rule has been tested with stand-in replies only. Internal services could also include updates, log copies and your own key store.
+Notes: These are the rules the appliance is designed around. Be clear about the third one. Today the toolkit reads through one limited account and applies its own access rules, by role and reporting line. Following each person’s access in Workday and ServiceNow is still to be built. So are the isolated core and the gateway. The AI rule has been tested with stand-in replies only. Internal services could include company sign-in, log copies and your own key store.
 -->
 
 ---
@@ -253,6 +271,7 @@ Notes: These are the rules the appliance is designed around. Be clear about the 
 
 | Check | What you should see |
 | --- | --- |
+| Try to reach the internet from the core | Every attempt fails |
 | Read your own network logs | Only the connections you approved |
 | Compare the stored data with your field list | Nothing that isn’t on the list |
 | Sign in as different people | Each sees no more than in Workday or ServiceNow |
@@ -268,7 +287,7 @@ Need something else tested? We’ll add your own tests, and agree the full list 
 </div>
 
 <!--
-Notes: We would like your security team to run these tests rather than take our word for it. The stored data, own request and log checks can be run today on simulated data. The other four depend on parts still to be built. Ask what their standard checks are for a new system, and offer to add them.
+Notes: We would like your security team to run these tests rather than take our word for it. The stored data, own request and log checks can be run today on simulated data. The other five depend on parts still to be built. Ask what their standard checks are for a new system, and offer to add them.
 -->
 
 ---
@@ -410,7 +429,8 @@ Notes: There is a separate deck with the full evidence and three worked examples
 | --- | --- |
 | A flaw in our software | Narrow accounts, independent security testing before live data, and updates you approve |
 | A misused administrator account | Your own sign-in with a second check, two-person approval, and a copy of the log kept elsewhere |
-| Text written to mislead the AI model | The model only drafts. Fixed rules and a person stand between it and any change |
+| Text written to mislead the AI model | The model only drafts, and has no internet access. Fixed rules and a person stand between it and any change |
+| Data leaving inside an approved request | The gateway limits what a request may contain, and a person approves anything sensitive |
 | A weakness in a connected system | We hold a small copy of the data, and you can cut any connection at once |
 
 <!--
@@ -458,7 +478,7 @@ Which question or process would you want it to work on first?
 </div>
 
 <!--
-Notes: If asked what exists today, be direct. Working on simulated data: the toolkit with its Workday connector, field lists, encrypted storage, names replaced by codes, access rules, two-person approval, tamper-evident log, and eight prototypes. Still to be built or proven: packaging for a data center or private cloud, the built-in AI model, the ServiceNow connector, following each person’s access in both systems, hardening, customer-held keys, outside security testing and live use.
+Notes: If asked what exists today, be direct. Working on simulated data: the toolkit with its Workday connector, field lists, encrypted storage, names replaced by codes, access rules, two-person approval, tamper-evident log, and eight prototypes. Still to be built or proven: the isolated core and gateway, packaging for a data center or private cloud, the built-in AI model, the ServiceNow connector, following each person’s access in both systems, hardening, customer-held keys, outside security testing and live use.
 -->
 
 ---
