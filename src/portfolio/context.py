@@ -30,7 +30,7 @@ class Context:
     approvals: Approvals
     explainer: Explainer
     model: ChatModel | None
-    vendor: httpx.Client
+    vendor: httpx.Client | None  # never the Workday connection
     vendor_token: str
     config: dict = field(default_factory=dict)
     boundary: list[dict] = field(default_factory=list)
@@ -41,7 +41,12 @@ class Context:
         return visible_workers(self.store, self.policy, who)
 
     def reset(self) -> None:
-        """Reload the snapshot and clear requests, so a demo always starts from the same place. The audit trail stays."""
+        """Start the demo again. Requests leave the queue but are kept, and so is the audit trail."""
+        self.load()
+        self.approvals.archive()
+
+    def load(self) -> None:
+        """Reload the data snapshot."""
         boundary = []
         sources = {
             "worker": ("Workday SOAP, Get_Workers", self.client.workers),
@@ -60,7 +65,6 @@ class Context:
             boundary.append({**summary, "source": source})
         self.audit.record("system", "data.load", "ok", datasets={b["dataset"]: b["rows"] for b in boundary})
         self.boundary = boundary
-        self.approvals.clear()
 
     def names(self) -> dict[str, str]:
         return {r["worker_id"]: r["name"] for r in self.store.query("SELECT worker_id, name FROM worker")}
@@ -71,7 +75,15 @@ def _csv(path: Path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
-def build(http: httpx.Client | None = None, db_path: str | Path | None = None, model: ChatModel | None = None) -> Context:
+def vendor_client() -> httpx.Client | None:
+    """The payroll vendor has its own address and token. With no address, nothing can be sent."""
+    url = os.environ.get("VENDOR_BASE_URL")
+    if url and not os.environ.get("VENDOR_TOKEN"):
+        raise RuntimeError("VENDOR_BASE_URL also needs VENDOR_TOKEN.")
+    return httpx.Client(base_url=url, timeout=30) if url else None
+
+
+def build(http: httpx.Client | None = None, db_path: str | Path | None = None, model: ChatModel | None = None, vendor: httpx.Client | None = None) -> Context:
     settings = Settings.from_env()
     key = load_key(DATA)
     if db_path is None:
@@ -82,10 +94,10 @@ def build(http: httpx.Client | None = None, db_path: str | Path | None = None, m
     audit = Audit(store)
     client = WorkdayClient(settings, http)
     ctx = Context(
-        store, audit, policy, Approvals(store, audit, policy), Explainer(model), model, client.http,
-        os.environ.get("VENDOR_TOKEN", "vendor-demo-token"),
+        store, audit, policy, Approvals(store, audit, policy), Explainer(model), model, vendor or vendor_client(),
+        os.environ.get("VENDOR_TOKEN", ""),
         {n: yaml.safe_load((CONFIG / f"{n}.yaml").read_text()) for n in ("mappings", "report_catalog", "tasks")},
     )
     ctx.client, ctx.privacy = client, FieldPolicy.load(CONFIG / "privacy.yaml", key)
-    ctx.reset()
+    ctx.load()
     return ctx

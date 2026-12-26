@@ -12,6 +12,9 @@ services:
     ports: ["127.0.0.1:8080:8080"]
     environment:
       WORKDAY_BASE_URL: http://mock-workday:8081
+      # The mock plays the payroll vendor too. A real vendor has its own address.
+      VENDOR_BASE_URL: http://mock-workday:8081
+      VENDOR_TOKEN: vendor-demo-token
       WDKIT_DB_KEY: ${WDKIT_DB_KEY:-}
       WDKIT_LLM_BASE_URL: ${WDKIT_LLM_BASE_URL:-}
       WDKIT_LLM_MODEL: ${WDKIT_LLM_MODEL:-}

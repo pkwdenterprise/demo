@@ -4,8 +4,13 @@ import pytest
 from conftest import ANALYST, APPROVER, EMPLOYEE, HRIS, MANAGER, PAYROLL
 from fastapi.testclient import TestClient
 
+import mock_workday.server as mock
 from mock_workday.server import create_app as create_mock
-from wdkit.workday import Settings, WorkdayClient, WorkdayFault
+from portfolio.apps import security
+from wdkit.approvals import Approvals
+from wdkit.audit import Audit
+from wdkit.store import Store
+from wdkit.workday import WD, IncompleteData, Settings, WorkdayClient, WorkdayFault
 
 ROUTES = [
     ("GET", "/reconcile", None, {PAYROLL, APPROVER}), ("POST", "/reconcile/plan", {"findings": ["payroll-salary_mismatch-21016"]}, {PAYROLL}),
@@ -46,8 +51,9 @@ def test_approval_rules(api, ctx):
 
 
 def test_no_one_approves_their_own_request(api, ctx):
-    actions = ctx.policy.roles["approver"]["actions"]
-    actions.append("propose.escalation")
+    ctx.policy.roles["approver"]["actions"].append("propose.escalation")
+    assert api(APPROVER, "POST", "/process/BP-301/escalate").status_code == 409  # nobody else could approve it
+    ctx.policy.roles["hris"]["actions"].append("approve.escalation")
     item = api(APPROVER, "POST", "/process/BP-301/escalate").json()
     assert api(APPROVER, "POST", f"/approvals/{item['id']}", {"approve": True}).status_code == 403
 
@@ -59,9 +65,38 @@ def test_approvals_list_is_limited_to_your_own(api):
 
 
 def test_reset_restores_the_starting_state(api, ctx):
-    api(PAYROLL, "POST", "/reconcile/plan", {"findings": ["payroll-salary_mismatch-21016"]})
-    assert api(HRIS, "POST", "/reset").status_code == 200
+    item = api(PAYROLL, "POST", "/reconcile/plan", {"findings": ["payroll-salary_mismatch-21016"]}).json()
+    api(APPROVER, "POST", f"/approvals/{item['id']}", {"approve": False})
+    for who in (PAYROLL, HRIS, MANAGER):
+        assert api(who, "POST", "/reset").status_code == 403
+    assert api(APPROVER, "POST", "/reset").status_code == 200
     assert ctx.approvals.list() == [] and ctx.audit.verify()["ok"]
+    kept = ctx.approvals.history()[0]
+    assert (kept["id"], kept["status"], kept["decided_by"]) == (item["id"], "rejected", APPROVER)
+    assert api(APPROVER, "POST", f"/approvals/{item['id']}", {"approve": True}).status_code == 404
+
+
+def _request_access(api, user):
+    ask = {"user": user, "action": "view", "domain": "Time off", "target": "21013"}
+    option = next(o for o in api(HRIS, "POST", "/security/check", ask).json()["options"] if not o["broad"])
+    return api(HRIS, "POST", "/security/propose", {**ask, "option": option["id"]})
+
+
+def test_no_one_approves_a_change_that_affects_them(api, ctx):
+    assert _request_access(api, APPROVER).status_code == 409  # the only approver would gain the access
+    ctx.policy.roles["payroll"]["actions"].append("approve.security_change")
+    path = f"/approvals/{_request_access(api, APPROVER).json()['id']}"
+    assert api(APPROVER, "POST", path, {"approve": True}).status_code == 403
+    assert not next(a for a in api(APPROVER, "GET", "/approvals").json())["can_decide"]
+    assert api(PAYROLL, "POST", path, {"approve": True}).json()["status"] == "done"
+    assert security.affects(ctx, {"type": "extend_policy", "group": "SG-X"}) == []
+
+
+def test_an_older_approval_table_is_upgraded():
+    store = Store(":memory:", "k")
+    store.execute("CREATE TABLE approval (id TEXT PRIMARY KEY, kind TEXT, dedupe_key TEXT, title TEXT, payload TEXT, status TEXT, requested_by TEXT, requested_at TEXT, decided_by TEXT, decided_at TEXT, result TEXT)")
+    store.execute("INSERT INTO approval VALUES ('APR-1','x','k','t','{}','done','1','2026',NULL,NULL,NULL)")
+    assert Approvals(store, Audit(store), None).get("APR-1")["affects"] == []
 
 
 # ---- Workday client against the mock ----
@@ -81,3 +116,43 @@ def test_faults_and_bad_credentials():
         client().workers(page_size=5000)
     with pytest.raises(httpx.HTTPStatusError):
         client(password="nope").report("pay_results")
+
+
+def test_ids_are_chosen_by_type_not_position():
+    workers = client().workers()  # the mock lists the internal WID first
+    ids = {w["worker_id"] for w in workers}
+    assert {w["manager_id"] for w in workers} - {None} <= ids
+    assert {w["department_id"][:4] for w in workers} == {"ORG-"}
+
+
+@pytest.mark.parametrize("section,label", [
+    ("Compensation_Data", "pay for"), ("Worker_Status_Data", "status for"), ("Personal_Data", "name for"), ("Organization_Data", "supervisory organization for"),
+])
+@pytest.mark.parametrize("everyone", [True, False])
+def test_missing_sections_stop_the_load(monkeypatch, section, label, everyone):
+    original = mock._worker_xml
+
+    def without(node, worker):
+        original(node, worker)
+        if everyone or worker["worker_id"] == "21013":
+            for found in list(node.iter(f"{{{WD}}}{section}")):
+                found.getparent().remove(found)
+    monkeypatch.setattr(mock, "_worker_xml", without)
+    with pytest.raises(IncompleteData) as exc:
+        client().workers()
+    assert f"{label} {134 if everyone else 1} of 134" in str(exc.value)
+
+
+def test_one_worker_without_a_pay_group_is_fine_but_nobody_is_not(monkeypatch):
+    original, only = mock._worker_xml, {"21013"}
+
+    def without(node, worker):
+        original(node, worker)
+        if not only or worker["worker_id"] in only:
+            last = list(node.iter(f"{{{WD}}}Worker_Organization_Data"))[-1]
+            last.getparent().remove(last)
+    monkeypatch.setattr(mock, "_worker_xml", without)
+    assert next(w for w in client().workers() if w["worker_id"] == "21013")["pay_group"] is None
+    only.clear()
+    with pytest.raises(IncompleteData, match="pay group for 134 of 134"):
+        client().workers()

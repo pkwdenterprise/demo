@@ -46,7 +46,7 @@ Browser → API → permission check → domain rules → evidence check → ans
 
 **Questions never become raw SQL.** In the Report Builder, a question fills in a small query plan. The plan is checked against the approved fields and the person's permissions before it becomes SQL.
 
-**Nothing changes without a second person.** Corrections, reminders, replays and access changes go to an approval queue. Nobody can approve their own request, and each decision goes into a tamper-evident audit trail.
+**Nothing changes without a second person.** Corrections, reminders, replays and access changes go to an approval queue. Nobody can approve their own request or a change that affects them. An approved replay sends exactly the file that was approved. Every decision goes into a tamper-evident audit trail.
 
 **Unknown stays unknown.** Amounts that can't be explained are reported as unresolved. The Payroll Detective doesn't guess at tax.
 
@@ -87,6 +87,6 @@ The first command downloads Workday's public contract so the mock's messages can
 
 ## Limits
 
-- The persona menu is a demo, not a login. Don't expose this app with real data.
+- The persona menu is a demo, not a login. It only works with the demo tenant, on your own computer. For anything else, [turn on company sign-in](docs/toolkit.md#company-sign-in).
 - Moving to a real tenant means changing the connection settings and building tenant reports. Permissions, behavior and performance would all need a pilot.
 - The evidence check catches unsupported figures and sources. It can't judge every choice of words, so a person still reviews.

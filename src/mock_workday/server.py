@@ -16,7 +16,7 @@ from lxml import etree
 
 from wdkit import xmlsafe
 from wdkit.paths import CONTRACTS, FIXTURES
-from wdkit.workday import ENV, NS, VERSION, WD, WSSE, el, reference
+from wdkit.workday import ENV, NS, VERSION, WD, WSSE, el
 
 TENANT, USER, PASSWORD = "larkfield_demo", "isu_portfolio", "demo-only"
 VENDOR_TOKEN = "vendor-demo-token"
@@ -118,6 +118,14 @@ def create_app() -> FastAPI:
         return {"accepted": True, "duplicate": False, "imported": len(rows), "total_records": len(vendor["records"])}
 
     return app
+
+
+def reference(parent, name: str, id_type: str, value: str):
+    """Like a real tenant, lists the internal WID before the readable ID."""
+    node = el(parent, name)
+    el(node, "ID", hashlib.md5(f"{id_type}/{value}".encode(), usedforsecurity=False).hexdigest(), type="WID")
+    el(node, "ID", value, type=id_type)
+    return node
 
 
 def get_workers_response(workers: list[dict], page: int, count: int) -> etree._Element:

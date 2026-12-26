@@ -1,4 +1,4 @@
-import { act, api, badge, can, download, h, head, notice, panel, table, toast } from "../lib.js";
+import { act, api, badge, can, download, h, head, notice, panel, state, table, toast } from "../lib.js";
 
 const TONE = { pending: ["Waiting", "warn"], done: ["Approved", "good"], rejected: ["Rejected", ""], failed: ["Failed", "bad"], running: ["Running", "warn"] };
 const when = (t) => t ? new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "";
@@ -49,5 +49,5 @@ export async function view() {
       panel("What an outside service would see", h("p", { class: "small soft" }, "In the toolkit"), h("pre", { class: "wrap" }, r.outbound.before), h("p", { class: "small soft gap" }, "Sent outside"), h("pre", { class: "wrap" }, r.outbound.after)),
       panel("Could someone be picked out?", h("p", {}, "Even without names, a few ordinary facts can point to one person. Choose what a dataset would include."),
         h("div", { class: "row gap" }, r.risk_fields.map((f) => h("label", { class: "badge" }, h("input", { type: "checkbox", checked: chosen.has(f), onchange: act(async (e) => { e.target.checked ? chosen.add(f) : chosen.delete(f); await measure(); }) }), " " + names[f]))), out)),
-    panel("Start over", h("p", {}, "Clears every request and reloads the sample data. The audit trail is kept."), h("button", { class: "gap", onclick: act(async () => { await api("/reset", {}); toast("The demo is back to its starting state."); again(); }) }, "Reset the demo")));
+    can("demo.reset") && state.session.auth === "demo" && panel("Start over", h("p", {}, "Empties the approval queue and reloads the sample data. Past requests and the audit trail are kept."), h("button", { class: "gap", onclick: act(async () => { await api("/reset", {}); toast("The demo is back to its starting state."); again(); }) }, "Reset the demo")));
 }

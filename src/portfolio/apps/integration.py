@@ -150,13 +150,17 @@ def diagnose(ctx: Context, run_id: str) -> dict:
     }
 
 
-def send(ctx: Context, run_id: str, dry_run: bool) -> dict:
-    """The payload is rebuilt here, never taken from the browser."""
+def send(ctx: Context, run_id: str, dry_run: bool, expected_key: str | None = None) -> dict:
+    """The payload is rebuilt here, never taken from the browser. `expected_key` names the exact file that was approved."""
+    if ctx.vendor is None:
+        raise ValueError("No payroll vendor is connected. Set VENDOR_BASE_URL and VENDOR_TOKEN.")
     d = diagnose(ctx, run_id)
     if not d["can_replay"]:
         raise ValueError("This run can't be replayed.")
+    if expected_key and d["idempotency_key"] != expected_key:
+        raise ValueError("the file is no longer the one that was approved. Request the replay again")
     reply = ctx.vendor.post(
         "/external/payroll-vendor/imports", params={"dry_run": dry_run}, content=d["replay_payload"].encode(),
         headers={"Authorization": f"Bearer {ctx.vendor_token}", "Idempotency-Key": d["idempotency_key"], "Content-Type": "application/xml"},
     )
-    return {"http_status": reply.status_code, **reply.json()}
+    return {"http_status": reply.status_code, **reply.json(), "file_key": d["idempotency_key"]}

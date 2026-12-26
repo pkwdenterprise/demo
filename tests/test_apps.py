@@ -4,8 +4,11 @@ import sqlite3
 
 import pytest
 from conftest import ANALYST, APPROVER, EMPLOYEE, HRIS, MANAGER, PAYROLL, FakeModel
+from fastapi.testclient import TestClient
 
+from mock_workday.server import create_app as create_mock
 from portfolio.apps import integration, payroll, process, reconcile, regression, reports, security
+from portfolio.context import build, vendor_client
 from wdkit.paths import FIXTURES
 
 
@@ -208,6 +211,31 @@ def test_integration_replay_cannot_duplicate(api, ctx):
     assert done["result"]["imported"] == 3 and done["result"]["total_records"] == 3
     again = integration.send(ctx, "INT-701", dry_run=False)
     assert again["duplicate"] and again["imported"] == 0 and again["total_records"] == 3
+
+
+def test_only_the_approved_file_is_sent(api, ctx):
+    item = api(HRIS, "POST", "/integration/INT-701/replay").json()
+    table = ctx.config["mappings"]["cost_centers"]
+    entry = table[max(table)][next(iter(table[max(table)]))]
+    entry["to"] = "CC-1100"  # someone edits the mapping while the request waits
+    done = api(APPROVER, "POST", f"/approvals/{item['id']}", {"approve": True}).json()
+    assert done["status"] == "failed" and "no longer the one that was approved" in done["result"]["message"]
+    again = api(HRIS, "POST", "/integration/INT-701/replay").json()
+    assert again["id"] != item["id"]
+    assert api(APPROVER, "POST", f"/approvals/{again['id']}", {"approve": True}).json()["result"]["imported"] == 3
+
+
+def test_the_vendor_never_shares_the_workday_connection(monkeypatch):
+    workday = TestClient(create_mock())
+    ctx = build(workday, ":memory:")
+    assert ctx.vendor is None
+    with pytest.raises(ValueError, match="No payroll vendor"):
+        integration.send(ctx, "INT-702", dry_run=True)
+    monkeypatch.setenv("VENDOR_BASE_URL", "https://vendor.example")
+    assert vendor_client().base_url.host == "vendor.example"
+    monkeypatch.delenv("VENDOR_TOKEN")
+    with pytest.raises(RuntimeError, match="also needs VENDOR_TOKEN"):
+        vendor_client()
 
 
 def test_integration_responses_hide_secrets(api):

@@ -33,5 +33,5 @@ roles:
     scope: all
     actions: [reconcile.view, payroll.view, reports.view, process.view, integration.view, regression.view, security.view, assistant.use,
               approvals.view, audit.view, toolkit.view, approve.correction_plan, approve.escalation, approve.integration_replay,
-              approve.security_change, approve.hr_request]
+              approve.security_change, approve.hr_request, demo.reset]
     report_fields: [worker_id, name, department, location, title, hire_date, tenure, status, termination_date, annual_salary]

@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 import portfolio
 from portfolio.context import NOW, Context, build
 from wdkit.authz import Denied
+from wdkit.signin import DemoSignIn
 
 from .design import DELIVERED, GROUPS, NOTE, ROOT, by_text, field_note
 from .engine import MANAGER, SELF, App, Invalid
@@ -19,6 +20,7 @@ from .engine import MANAGER, SELF, App, Invalid
 
 class Simulator:
     def __init__(self, ctx: Context):
+        DemoSignIn().check_tenant(ctx.client.s.tenant)  # there is no login here, so no real tenant either
         self.ctx, self.lock = ctx, threading.RLock()
         self.people = yaml.safe_load((ROOT / "people.yaml").read_text())
         ctx.store.execute("CREATE TABLE IF NOT EXISTS record (app TEXT, object TEXT, id TEXT, data TEXT, PRIMARY KEY (app, object, id))")
@@ -65,6 +67,7 @@ def create_app(sim: Simulator | None = None) -> FastAPI:
     def caller(request: Request, user: str | None) -> tuple[Simulator, str]:
         s = request.app.state.sim
         if user not in s.people:
+            s.ctx.audit.record("unknown", "extend.open", "denied")
             raise Denied("Unknown user.")
         return s, user
 
@@ -75,6 +78,8 @@ def create_app(sim: Simulator | None = None) -> FastAPI:
 
     @api.middleware("http")
     async def headers(request: Request, call_next):
+        if request.url.path != "/api/health" and not DemoSignIn().host_ok(request.url.hostname):
+            return JSONResponse({"detail": "This app doesn't answer at that address."}, 400)
         response = await call_next(request)
         response.headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data:; style-src 'self'; frame-ancestors 'none'"
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -119,9 +124,10 @@ def create_app(sim: Simulator | None = None) -> FastAPI:
 
     @api.post("/api/reset")
     def reset(request: Request, x_demo_user: str | None = Header(None)):
-        s, _ = caller(request, x_demo_user)
+        s, who = caller(request, x_demo_user)
         with s.lock:
             s.reset()
+            s.ctx.audit.record(who, "demo.reset", "ok")
         return {"message": "Everything is back to the starting point."}
 
     # The portfolio's own helpers and styles are reused, so both sites look and behave the same.
