@@ -1,0 +1,15 @@
+# Added by ./demo.sh --standin, for a run without a ServiceNow instance.
+services:
+  gateway:
+    environment:
+      SERVICENOW_URL: http://servicenow-standin:8082
+      SERVICENOW_USERNAME: appliance.demo
+      SERVICENOW_PASSWORD: servicenow-demo-only
+    depends_on:
+      servicenow-standin: {condition: service_healthy}
+  servicenow-standin:
+    extends: {file: compose.yaml, service: mock-workday}
+    command: uvicorn standins.servicenow:app --host 0.0.0.0 --port 8082
+    ports: !override ["127.0.0.1:8082:8082"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8082/health')"]

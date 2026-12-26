@@ -1,0 +1,19 @@
+# What the gateway may send to ServiceNow. It writes every ticket from these templates.
+# The core supplies only a template, a worker ID, a date, an approver and, for access, one of the groups below.
+table: sc_task
+
+templates:
+  prepare_laptop:    {title: "Prepare a laptop for {worker}", action: Prepare laptop}
+  assign_training:   {title: "Assign starter training to {worker}", action: Assign training}
+  collect_equipment: {title: "Collect equipment from {worker}", action: Collect equipment}
+  add_to_group:      {title: "Give {worker} access: {group}", action: Add to group, needs_group: true, needs_person: true}
+  remove_from_group: {title: "Remove access from {worker}: {group}", action: Remove from group, needs_group: true, needs_person: true}
+  close_account:     {title: "Close every account for {worker}", action: Close account, needs_person: true}
+
+# ServiceNow groups that stand for access to a system. The appliance can't name or see any other.
+groups:
+  staff: Larkfield Staff Accounts
+  building: Larkfield Building Access
+  payroll: Larkfield Payroll System
+  ledger: Larkfield Finance Ledger
+  crm: Larkfield Sales CRM

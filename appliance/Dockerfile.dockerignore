@@ -1,0 +1,9 @@
+*
+!workday-portfolio/pyproject.toml
+!workday-portfolio/uv.lock
+!workday-portfolio/src
+!appliance/pyproject.toml
+!appliance/uv.lock
+!appliance/src
+!appliance/config
+**/__pycache__

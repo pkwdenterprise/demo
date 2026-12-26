@@ -6,3 +6,5 @@ __pycache__/
 /workday-portfolio/data/
 /workday-portfolio/contracts/official/*
 !/workday-portfolio/contracts/official/README.md
+/appliance/data/
+/appliance/.env

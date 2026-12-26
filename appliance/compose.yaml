@@ -1,0 +1,84 @@
+# The core is on the "core" network only. That network is internal, so it has no route out.
+# The gateway is the one service on both sides with something to say. The door only lets browsers in.
+name: appliance
+
+x-service: &service
+  image: private-ai-appliance
+  build: {context: .., dockerfile: appliance/Dockerfile}
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-healthy: &healthy
+  interval: 3s
+  retries: 20
+
+services:
+  core:
+    <<: *service
+    command: uvicorn core.api:create_app --factory --host 0.0.0.0 --port 8080 --no-access-log
+    networks: [core]
+    volumes: ["data:/app/appliance/data"]
+    environment:
+      GATEWAY_URL: http://gateway:8070
+      GATEWAY_TOKEN: ${GATEWAY_TOKEN:?Run ./demo.sh, which creates .env}
+      CHECK_SECONDS: ${CHECK_SECONDS:-15}
+      WDKIT_DB_KEY: ${WDKIT_DB_KEY:-}
+      # Optional AI model. It must run on the "core" network, because the core can't reach anything else.
+      WDKIT_LLM_BASE_URL: ${WDKIT_LLM_BASE_URL:-}
+      WDKIT_LLM_MODEL: ${WDKIT_LLM_MODEL:-}
+      WDKIT_LLM_API_KEY: ${WDKIT_LLM_API_KEY:-}
+    depends_on:
+      gateway: {condition: service_healthy}
+    healthcheck:
+      <<: *healthy
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/api/health')"]
+
+  gateway:
+    <<: *service
+    command: uvicorn gateway.api:create_app --factory --host 0.0.0.0 --port 8070 --no-access-log  # worker IDs stay out of the output
+    networks: [core, outside]
+    environment:
+      GATEWAY_TOKEN: ${GATEWAY_TOKEN:?Run ./demo.sh, which creates .env}
+      WORKDAY_BASE_URL: http://mock-workday:8081
+      WORKDAY_TENANT: larkfield_demo
+      WORKDAY_USERNAME: isu_appliance
+      WORKDAY_PASSWORD: reader-demo-only
+      SERVICENOW_URL: ${SERVICENOW_URL:-}
+      SERVICENOW_USERNAME: ${SERVICENOW_USERNAME:-}
+      SERVICENOW_PASSWORD: ${SERVICENOW_PASSWORD:-}
+    depends_on:
+      mock-workday: {condition: service_healthy}
+    healthcheck:
+      <<: *healthy
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8070/health')"]
+
+  door:
+    image: nginx:1.29-alpine
+    networks: [core, outside]
+    ports: ["127.0.0.1:8080:8080"]  # this computer only, because the person menu is a demo and not a login
+    volumes: ["./door.conf:/etc/nginx/nginx.conf:ro"]
+    user: nginx
+    read_only: true
+    tmpfs: [/tmp, /var/cache/nginx]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      core: {condition: service_healthy}
+
+  mock-workday:
+    <<: *service
+    command: uvicorn standins.workday:app --host 0.0.0.0 --port 8081
+    networks: [outside]
+    ports: ["127.0.0.1:8081:8081"]
+    healthcheck:
+      <<: *healthy
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8081/health')"]
+
+networks:
+  core: {internal: true}
+  outside:
+
+volumes:
+  data:
