@@ -78,5 +78,8 @@ section.diagram svg { position: absolute; left: 0; top: 0; }
 section.diagram svg line { stroke-width: 4; }
 .box { position: absolute; box-sizing: border-box; border-radius: 12px; padding: 28px; display: flex; flex-direction: column; gap: 12px; font-size: 24px; line-height: 1.35; }
 .system { width: 288px; height: 500px; background: var(--ink); color: var(--paper); font-size: 26px; }
-.part { width: 368px; height: 220px; background: var(--card); border: 2px solid var(--solution); }
+.short { height: 224px; }
+.part { width: 352px; height: 200px; background: var(--card); border: 2px solid var(--solution); }
 .frame { position: absolute; box-sizing: border-box; border: 3px dashed var(--solution); border-radius: 16px; background: var(--tint); padding: 24px 40px; font-size: 26px; font-weight: 600; color: var(--solution); }
+.gateway { width: 288px; height: 540px; background: var(--card); }
+.core { background: #D3E0EA; border-style: solid; }
